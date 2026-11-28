@@ -3,6 +3,9 @@
 [ext_resource type="PackedScene" uid="uid://b6iy2nlwoxxat" path="res://enemies/skeleton_mage.glb" id="1_muy1y"]
 [ext_resource type="PackedScene" uid="uid://cgxvlaggoriah" path="res://weapons/skeleton_weapons/Skeleton_Staff.gltf" id="2_8kwj8"]
 
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_d87lq"]
+height = 2.649414
+
 [node name="skeleton_mage" unique_id=1031577088 instance=ExtResource("1_muy1y")]
 
 [node name="Skeleton3D" parent="Rig" parent_id_path=PackedInt32Array(1787409251) index="0" unique_id=1894418676]
@@ -30,9 +33,15 @@ bones/28/scale = Vector3(0.99999994, 1, 0.99999994)
 bones/29/rotation = Quaternion(5.551129e-17, -6.740978e-17, -1.9466935e-08, 1)
 
 [node name="BoneAttachment3D" type="BoneAttachment3D" parent="Rig/Skeleton3D" index="9" unique_id=1527336182]
-transform = Transform3D(5.4387374e-07, -0.14989409, -0.9887016, -0.99999875, 2.3841845e-07, 1.5356464e-07, -2.851514e-07, 0.98870134, -0.14989468, -0.49106073, 0.64102995, 0.106595494)
+transform = Transform3D(0.025246758, -0.8034094, -0.59489006, -0.7698441, -0.39524683, 0.5011167, -0.63773096, 0.44532195, -0.6284792, -0.57980675, 0.684448, -0.28007722)
 bone_name = "handslot.r"
 bone_idx = 13
 
 [node name="Skeleton_Staff2" parent="Rig/Skeleton3D/BoneAttachment3D" index="0" unique_id=735782821 instance=ExtResource("2_8kwj8")]
 transform = Transform3D(-0.92582947, -0.3685283, 0.08382455, -0.3764256, 0.91899323, -0.11728433, -0.0338116, -0.14013898, -0.98955446, 0, 0, 0)
+
+[node name="CharacterBody3D" type="CharacterBody3D" parent="." index="2" unique_id=1649971566]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CharacterBody3D" index="0" unique_id=185296636]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0009272, 0)
+shape = SubResource("CapsuleShape3D_d87lq")

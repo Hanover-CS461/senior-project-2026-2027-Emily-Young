@@ -619,6 +619,7 @@ minion_scene = ExtResource("48_dmw4s")
 warrior_scene = ExtResource("40_g4c8j")
 rogue_scene = ExtResource("32_a7rwl")
 bolt_scene = ExtResource("49_djrnw")
+use_bolt_scene = true
 
 [node name="FightArea" type="Area3D" parent="skeleton_mage" unique_id=1902456694]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.701214, 0, -0.5107429)
