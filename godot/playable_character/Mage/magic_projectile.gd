@@ -91,9 +91,11 @@ func _physics_process(delta: float) -> void:
 	if distance <= 0.05:
 		global_position = target_position
 		_check_for_hits()
+
 		if not already_hit:
 			print("Projectile reached target without a hit: ", spell_name)
 			queue_free()
+
 		return
 
 	var direction := global_position.direction_to(target_position)
@@ -107,54 +109,103 @@ func _physics_process(delta: float) -> void:
 	_check_for_hits()
 
 
+# ============================================================
+# DAMAGEABLE TARGET DETECTION
+# ============================================================
+
+func _find_damageable_ancestor(body: Node) -> Node:
+	var current: Node = body
+
+	while current != null:
+		# Never damage either player.
+		if current.is_in_group("player1") or current.is_in_group("player2"):
+			return null
+
+		# Find the actual node containing take_damage().
+		if current.has_method("take_damage"):
+			return current
+
+		current = current.get_parent()
+
+	return null
+
+
+# ============================================================
+# HIT DETECTION
+# ============================================================
+
 func _check_for_hits() -> void:
 	if already_hit or not is_instance_valid(hit_area):
 		return
 
-	# Detect enemies.
+	# --------------------------------------------------------
+	# ENEMY AND BOSS BODY DETECTION
+	# --------------------------------------------------------
+
 	for body in hit_area.get_overlapping_bodies():
 		if not is_instance_valid(body):
 			continue
 
-		if body.is_in_group("enemies"):
-			if body.has_method("take_damage"):
-				already_hit = true
-				body.take_damage(damage)
-				print("Mage ", spell_name, " hits enemy!")
-				queue_free()
-				return
+		var damageable := _find_damageable_ancestor(body)
 
-	# Detect puzzle targets.
+		if damageable != null:
+			already_hit = true
+
+			damageable.call("take_damage", float(damage))
+
+			print(
+				"Mage ", spell_name,
+				" hits ", damageable.name,
+				" for ", damage, " damage!"
+			)
+
+			queue_free()
+			return
+
+	# --------------------------------------------------------
+	# PUZZLE TARGET DETECTION
+	# --------------------------------------------------------
+
 	for area in hit_area.get_overlapping_areas():
 		if not is_instance_valid(area):
 			continue
 
+		# FIRE
 		if spell_name == "Fireball":
 			if area.is_in_group("fire_targets"):
 				if area.has_method("receive_spell"):
 					already_hit = true
 					area.call("receive_spell", "Fireball")
+
 					print("Mage Fireball hits a puzzle target!")
+
 					queue_free()
 					return
 
+		# ICE
 		elif spell_name == "Ice":
 			var is_ice_target := area.is_in_group("ice_targets")
+
 			var is_ice_shrine := (
 				area.name == "IceShrineInteraction"
 				or area.has_method("freeze_channel")
-				or area.has_method("receive_spell")
+				or (
+					area.has_method("receive_spell")
 					and area.get_script() != null
 					and str(area.get_script().resource_path).ends_with(
 						"ice_shrine.gd"
 					)
+				)
 			)
 
 			if is_ice_target or is_ice_shrine:
 				if area.has_method("receive_spell"):
 					already_hit = true
+
 					print("DEBUG: Mage Ice hit ", area.get_path())
+
 					area.call("receive_spell", "Ice")
+
 					queue_free()
 					return
 				else:
@@ -164,11 +215,15 @@ func _check_for_hits() -> void:
 						area.get_path()
 					)
 
+		# HEAL
 		elif spell_name == "Heal":
 			if area.is_in_group("heal_targets"):
 				if area.has_method("receive_spell"):
 					already_hit = true
+
 					area.call("receive_spell", "Heal")
+
 					print("Mage Heal hits a puzzle target!")
+
 					queue_free()
 					return
