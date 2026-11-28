@@ -150,7 +150,7 @@ shadow_enabled = true
 environment = SubResource("Environment_0xm2m")
 
 [node name="Player1" type="CharacterBody3D" parent="." unique_id=1822628822 groups=["player1"]]
-transform = Transform3D(0.99999994, 0, 0, 0, 0.99999994, 0, 0, 0, 0.99999994, 38.507076, 0.28075027, -3.7201638)
+transform = Transform3D(0.99999994, 0, 0, 0, 0.99999994, 0, 0, 0, 0.99999994, 1.2517653, 0.28075027, 3.2162743)
 script = ExtResource("2_88ihb")
 
 [node name="Mage" parent="Player1" unique_id=1450532828 instance=ExtResource("3_mkt6u")]
@@ -172,7 +172,7 @@ script = ExtResource("5_kndae")
 projectile_scene = ExtResource("6_dfgm3")
 
 [node name="Player2" type="CharacterBody3D" parent="." unique_id=2011593326 groups=["player2"]]
-transform = Transform3D(-0.8985037, 0, 0.4389659, 0, 1, 0, -0.4389659, 0, -0.8985037, 38.27948, 0.10803798, -2.8912263)
+transform = Transform3D(-0.8985037, 0, 0.4389659, 0, 1, 0, -0.4389659, 0, -0.8985037, 1.024169, 0.10803798, 4.045212)
 script = ExtResource("7_h03xv")
 
 [node name="CameraPivot" type="Node3D" parent="Player2" unique_id=1807085389]
