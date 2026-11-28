@@ -82,7 +82,9 @@ func _ready() -> void:
 		push_error("Skeleton Minion: Could not find Skeleton_Minion parent.")
 		return
 
-	print("Skeleton Minion visual model found: ", visual_model.get_path())
+	print("\n========== MINION INITIALIZATION ==========")
+	print("Minion: ", get_path())
+	print("Visual model: ", visual_model.get_path())
 
 	animation_player = find_child("AnimationPlayer", true, false) as AnimationPlayer
 
@@ -90,22 +92,47 @@ func _ready() -> void:
 		push_error("Skeleton Minion: No AnimationPlayer found beneath " + str(get_path()))
 		return
 
-	print("Skeleton Minion AnimationPlayer found: ", animation_player.get_path())
+	print("AnimationPlayer found: ", animation_player.get_path())
 
 	visual_offset = global_transform.affine_inverse() * visual_model.global_transform
 
+	# Naturally placed Minions start hidden and full size.
 	visual_model.visible = false
 
-	# Do not scale here.
-	# Naturally placed Minions must remain full size.
+	# --------------------------------------------------------
+	# FIND FIGHT AREA IN PARENT HIERARCHY
+	# --------------------------------------------------------
 
-	fight_area = find_child("FightArea", true, false) as Area3D
+	fight_area = null
+
+	var search_node: Node = self
+
+	while search_node != null:
+		fight_area = search_node.find_child("FightArea", true, false) as Area3D
+
+		if fight_area != null:
+			break
+
+		search_node = search_node.get_parent()
 
 	if fight_area != null:
+		print("MINION FOUND FIGHT AREA: ", fight_area.get_path())
+		print("FightArea monitoring: ", fight_area.monitoring)
+		print("FightArea monitorable: ", fight_area.monitorable)
+		print("FightArea collision layer: ", fight_area.collision_layer)
+		print("FightArea collision mask: ", fight_area.collision_mask)
+
 		if not fight_area.body_entered.is_connected(_on_fight_area_body_entered):
 			fight_area.body_entered.connect(_on_fight_area_body_entered)
+			print("MINION CONNECTED TO FIGHT AREA!")
+		else:
+			print("FightArea signal was already connected.")
+
 	else:
-		print("Skeleton Minion: No local FightArea. Waiting for direct activation.")
+		print("ERROR: MINION COULD NOT FIND FIGHT AREA!")
+		print("Minion path: ", get_path())
+
+	# --------------------------------------------------------
 
 	skeleton_meshes.clear()
 	find_meshes(visual_model)
@@ -116,7 +143,8 @@ func _ready() -> void:
 
 	health_changed.emit(health, max_health)
 
-	print("Skeleton Minion initialized successfully.")
+	print("MINION INITIALIZED SUCCESSFULLY")
+	print("==========================================\n")
 
 
 # ============================================================
@@ -130,13 +158,12 @@ func apply_spawn_scale() -> void:
 	if not is_instance_valid(visual_model):
 		return
 
-	# Preserve the physics body's world transform.
 	var original_body_transform: Transform3D = global_transform
 
 	# Scale only the visual hierarchy.
 	visual_model.scale *= spawn_visual_scale
 
-	# Restore the physics body's world transform.
+	# Preserve the physics body's world transform.
 	global_transform = original_body_transform
 
 	spawn_scale_applied = true
@@ -210,7 +237,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
-	# Wait until summoned.
+	# Wait until activated.
 	if not fight_started and not is_awakening:
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -522,21 +549,25 @@ func set_fade(amount: float) -> void:
 # ACTIVATION
 # ============================================================
 
-func activate() -> void:
+func start_awakening(apply_small_scale: bool) -> void:
+	print("MINION ACTIVATION REQUESTED. Small scale: ", apply_small_scale)
+
 	if fight_started or is_awakening or is_dying:
+		print("MINION ACTIVATION IGNORED: Already active, awakening, or dead.")
 		return
 
 	if animation_player == null or visual_model == null:
 		push_error("Skeleton Minion cannot activate: visual model or AnimationPlayer is missing.")
 		return
 
-	# Only Mage-summoned Minions receive this scale.
-	apply_spawn_scale()
+	# Only Mage-summoned Minions receive the smaller scale.
+	if apply_small_scale:
+		apply_spawn_scale()
 
 	is_awakening = true
 	visual_model.visible = true
 
-	print("Skeleton Minion summoned at visual scale: ", spawn_visual_scale)
+	print("MINION VISIBLE. Starting awakening animation.")
 
 	var awakening_animations = [
 		"Rig_Medium_Special/Skeletons_Awaken_Floor_Long",
@@ -550,21 +581,48 @@ func activate() -> void:
 			available_animations.append(animation_name)
 
 	if available_animations.is_empty():
+		print("WARNING: No awakening animation found. Entering combat directly.")
 		is_awakening = false
 		fight_started = true
 		play_animation("Rig_Medium_General/Idle_A")
-		print("Skeleton Minion: No awakening animation found; entering combat.")
 		return
 
-	play_animation(available_animations.pick_random())
+	var chosen_animation = available_animations.pick_random()
+
+	print("MINION PLAYING AWAKENING ANIMATION: ", chosen_animation)
+
+	play_animation(chosen_animation)
 
 
+# Mage summons: smaller minion.
+func activate() -> void:
+	start_awakening(true)
+
+
+# Naturally placed enemies: normal size.
 func wake_up() -> void:
-	activate()
+	start_awakening(false)
 
+
+# ============================================================
+# FIGHT AREA DIAGNOSTICS
+# ============================================================
 
 func _on_fight_area_body_entered(body: Node3D) -> void:
+	print("\n========== FIGHT AREA TRIGGERED ==========")
+	print("Detected body: ", body.name)
+	print("Detected body path: ", body.get_path())
+	print("Is Player 1: ", body.is_in_group("player1"))
+	print("Is Player 2: ", body.is_in_group("player2"))
+
 	if not body.is_in_group("player1") and not body.is_in_group("player2"):
+		print("BODY IS NOT RECOGNIZED AS A PLAYER. IGNORING.")
+		print("==========================================\n")
 		return
 
-	activate()
+	print("PLAYER RECOGNIZED! WAKING UP MINION!")
+
+	wake_up()
+
+	print("Wake-up function called.")
+	print("==========================================\n")

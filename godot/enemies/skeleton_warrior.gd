@@ -23,7 +23,7 @@ signal died(enemy)
 @export var fade_time: float = 2.0
 
 # Only applied when summoned by the Skeleton Mage.
-@export var spawn_visual_scale: float = 0.4
+@export var spawn_visual_scale: float = 1.0
 
 var spawn_scale_applied: bool = false
 
