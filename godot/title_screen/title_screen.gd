@@ -204,7 +204,6 @@ func _process(delta: float) -> void:
 	var mage_move: Vector2 = PlayerInput.get_move(1)
 	var knight_move: Vector2 = PlayerInput.get_move(2)
 
-	# Either player's movement stick navigates vertically.
 	var vertical: float = 0.0
 
 	if mage_move.y < -0.6 or knight_move.y < -0.6:
@@ -220,12 +219,10 @@ func _process(delta: float) -> void:
 
 		_menu_nav_cooldown = _menu_nav_delay
 
-	# Either player's right-look analog scrolls text in open panels.
 	if _overlay.visible:
 		_scroll_panel_text(PlayerInput.get_look(1), delta)
 		_scroll_panel_text(PlayerInput.get_look(2), delta)
 
-	# Consume each player's interaction independently.
 	var mage_interact: bool = PlayerInput.consume_interaction(1)
 	var knight_interact: bool = PlayerInput.consume_interaction(2)
 
@@ -343,7 +340,6 @@ func _scroll_panel_text(look: Vector2, delta: float) -> void:
 		)
 		return
 
-	# Other panels can use a ScrollContainer for their contents.
 	var scroll_container := panel.find_child(
 		"ScrollContainer",
 		true,
@@ -352,6 +348,7 @@ func _scroll_panel_text(look: Vector2, delta: float) -> void:
 
 	if scroll_container != null:
 		var bar := scroll_container.get_v_scroll_bar()
+
 		bar.value = clampf(
 			bar.value + scroll_amount,
 			bar.min_value,
@@ -360,7 +357,7 @@ func _scroll_panel_text(look: Vector2, delta: float) -> void:
 
 
 # -------------------------------------------------------------------
-# KEYBOARD / GAMEPAD BACK NAVIGATION
+# BACK NAVIGATION
 # -------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -425,8 +422,13 @@ func _player_line(player_index: int, role: String) -> String:
 		return line
 
 	var status: Dictionary = _ctrl_status[player_index]
+
 	line += "Custom controller: "
-	line += "Connected" if bool(status.get("connected", false)) else "Not detected"
+	line += (
+		"Connected"
+		if bool(status.get("connected", false))
+		else "Not detected"
+	)
 
 	var details: String = str(status.get("details", ""))
 
@@ -451,7 +453,10 @@ func _build_title() -> void:
 		var letter := Label.new()
 		letter.text = game_title.substr(i, 1)
 
-		var blend: float = float(i) / maxf(1.0, float(count - 1))
+		var blend: float = float(i) / maxf(
+			1.0,
+			float(count - 1)
+		)
 
 		letter.add_theme_font_size_override("font_size", 92)
 		letter.add_theme_color_override(
@@ -502,17 +507,25 @@ func _style_menu() -> void:
 		)
 		button.add_theme_stylebox_override(
 			"focus",
-			_menu_style(Color(0.1, 0.12, 0.18, 0.78), Color("e8c98a"))
+			_menu_style(
+				Color(0.1, 0.12, 0.18, 0.78),
+				Color("e8c98a")
+			)
 		)
 		button.add_theme_stylebox_override(
 			"pressed",
-			_menu_style(Color(0.14, 0.17, 0.25, 0.9), Color("e8c98a"))
+			_menu_style(
+				Color(0.14, 0.17, 0.25, 0.9),
+				Color("e8c98a")
+			)
 		)
 
 		button.add_theme_color_override("font_hover_color", Color.WHITE)
 		button.add_theme_color_override("font_focus_color", Color.WHITE)
 
-		button.mouse_entered.connect(_on_menu_mouse_entered.bind(button))
+		button.mouse_entered.connect(
+			_on_menu_mouse_entered.bind(button)
+		)
 
 
 func _on_menu_mouse_entered(button: Button) -> void:
@@ -541,7 +554,10 @@ func _setup_backdrop() -> void:
 
 
 func _resize_particles() -> void:
-	if not is_instance_valid(_motes) or not is_instance_valid(_embers):
+	if not is_instance_valid(_motes):
+		return
+
+	if not is_instance_valid(_embers):
 		return
 
 	_motes.position = Vector2(size.x / 2.0, size.y + 12.0)
@@ -565,20 +581,44 @@ func _play_intro() -> void:
 
 	for i in range(letters.size()):
 		var letter := letters[i] as Control
+
 		letter.modulate.a = 0.0
 		letter.pivot_offset = letter.size / 2.0
 		letter.scale = Vector2(0.82, 0.82)
 
-		tween.tween_property(letter, "modulate:a", 1.0, 0.5).set_delay(0.08 * i)
-		tween.tween_property(letter, "scale", Vector2.ONE, 0.5) \
-			.set_delay(0.08 * i) \
-			.set_trans(Tween.TRANS_BACK) \
-			.set_ease(Tween.EASE_OUT)
+		tween.tween_property(
+			letter,
+			"modulate:a",
+			1.0,
+			0.5
+		).set_delay(0.08 * i)
+
+		tween.tween_property(
+			letter,
+			"scale",
+			Vector2.ONE,
+			0.5
+		).set_delay(0.08 * i).set_trans(
+			Tween.TRANS_BACK
+		).set_ease(
+			Tween.EASE_OUT
+		)
 
 	var base_delay: float = 0.08 * letters.size() + 0.1
 
-	tween.tween_property(_subtitle, "modulate:a", 1.0, 0.6).set_delay(base_delay)
-	tween.tween_property(_divider, "modulate:a", 1.0, 0.6).set_delay(base_delay)
+	tween.tween_property(
+		_subtitle,
+		"modulate:a",
+		1.0,
+		0.6
+	).set_delay(base_delay)
+
+	tween.tween_property(
+		_divider,
+		"modulate:a",
+		1.0,
+		0.6
+	).set_delay(base_delay)
 
 	var buttons := _menu.get_children()
 
@@ -601,7 +641,8 @@ func _on_play() -> void:
 
 	if not ResourceLoader.exists(play_scene_path):
 		_show_toast(
-			"Cannot find %s. Set Play Scene Path on TitleScreen." % play_scene_path
+			"Cannot find %s. Set Play Scene Path on TitleScreen."
+			% play_scene_path
 		)
 		return
 
@@ -609,10 +650,18 @@ func _on_play() -> void:
 	play_requested.emit()
 
 	var tween := create_tween()
-	tween.tween_property(_fade, "modulate:a", 1.0, fade_seconds)
+	tween.tween_property(
+		_fade,
+		"modulate:a",
+		1.0,
+		fade_seconds
+	)
+
 	await tween.finished
 
-	var error: Error = get_tree().change_scene_to_file(play_scene_path)
+	var error: Error = get_tree().change_scene_to_file(
+		play_scene_path
+	)
 
 	if error != OK:
 		_busy = false
@@ -634,7 +683,11 @@ func _open_panel(panel: Control, opener: Control) -> void:
 
 	_overlay.visible = true
 
-	var back_button := panel.find_child("Back", true, false) as Button
+	var back_button := panel.find_child(
+		"Back",
+		true,
+		false
+	) as Button
 
 	if back_button != null:
 		back_button.grab_focus()
@@ -648,7 +701,7 @@ func _close_panel() -> void:
 
 
 # -------------------------------------------------------------------
-# SETTINGS
+# SETTINGS — ONE COPY ONLY
 # -------------------------------------------------------------------
 
 func _load_settings() -> void:
@@ -657,19 +710,26 @@ func _load_settings() -> void:
 	if error != OK:
 		return
 
-	for pair in [
+	var audio_pairs: Array = [
 		["master", "Master"],
 		["music", music_bus_name],
 		["sfx", sfx_bus_name]
-	]:
+	]
+
+	for pair in audio_pairs:
 		var key: String = pair[0]
 		var bus_name: String = pair[1]
 
 		if _cfg.has_section_key("audio", key):
-			_apply_bus(bus_name, float(_cfg.get_value("audio", key)))
+			_apply_bus(
+				bus_name,
+				float(_cfg.get_value("audio", key))
+			)
 
 	if _cfg.has_section_key("video", "fullscreen"):
-		_apply_fullscreen(bool(_cfg.get_value("video", "fullscreen")))
+		_apply_fullscreen(
+			bool(_cfg.get_value("video", "fullscreen"))
+		)
 
 
 func _apply_bus(bus_name: String, linear: float) -> void:
@@ -684,23 +744,31 @@ func _apply_bus(bus_name: String, linear: float) -> void:
 		index,
 		linear_to_db(maxf(safe_volume, 0.0001))
 	)
-	AudioServer.set_bus_mute(index, safe_volume <= 0.001)
+
+	AudioServer.set_bus_mute(
+		index,
+		safe_volume <= 0.001
+	)
 
 
 func _apply_fullscreen(enabled: bool) -> void:
-	DisplayServer.window_set_mode(
+	var mode: DisplayServer.WindowMode = (
 		DisplayServer.WINDOW_MODE_FULLSCREEN
 		if enabled
 		else DisplayServer.WINDOW_MODE_WINDOWED
 	)
 
+	DisplayServer.window_set_mode(mode)
+
 
 func _build_settings_rows() -> void:
-	for pair in [
+	var audio_pairs: Array = [
 		["master", "Master", "Master volume"],
 		["music", music_bus_name, "Music volume"],
 		["sfx", sfx_bus_name, "Sound effects volume"]
-	]:
+	]
+
+	for pair in audio_pairs:
 		var key: String = pair[0]
 		var bus_name: String = pair[1]
 		var label_text: String = pair[2]
@@ -745,12 +813,14 @@ func _build_settings_rows() -> void:
 		row.add_child(label)
 		row.add_child(slider)
 		row.add_child(percent)
+
 		_settings_rows.add_child(row)
 
 	var fullscreen := CheckButton.new()
 	fullscreen.text = "Fullscreen"
 
 	var mode: DisplayServer.WindowMode = DisplayServer.window_get_mode()
+
 	fullscreen.button_pressed = (
 		mode == DisplayServer.WINDOW_MODE_FULLSCREEN
 		or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
@@ -771,7 +841,12 @@ func _build_settings_rows() -> void:
 # -------------------------------------------------------------------
 
 func _with_alpha(color: Color, alpha: float) -> Color:
-	return Color(color.r, color.g, color.b, alpha)
+	return Color(
+		color.r,
+		color.g,
+		color.b,
+		alpha
+	)
 
 
 func _panel_style(
@@ -786,6 +861,7 @@ func _panel_style(
 
 	style.bg_color = bg
 	style.border_color = border
+
 	style.set_border_width_all(border_width)
 	style.set_corner_radius_all(radius)
 
@@ -818,28 +894,48 @@ func _make_theme() -> Theme:
 	result.set_stylebox(
 		"panel",
 		"PanelContainer",
-		_panel_style(BRONZE, Color(0.078, 0.086, 0.11, 0.9))
+		_panel_style(
+			BRONZE,
+			Color(0.078, 0.086, 0.11, 0.9)
+		)
 	)
 
 	result.set_stylebox(
 		"normal",
 		"Button",
-		_panel_style(BRONZE_DIM, _with_alpha(MIDNIGHT, 0.92))
+		_panel_style(
+			BRONZE_DIM,
+			_with_alpha(MIDNIGHT, 0.92)
+		)
 	)
+
 	result.set_stylebox(
 		"hover",
 		"Button",
-		_panel_style(BRONZE, _with_alpha(STONE, 0.95))
+		_panel_style(
+			BRONZE,
+			_with_alpha(STONE, 0.95)
+		)
 	)
+
 	result.set_stylebox(
 		"pressed",
 		"Button",
-		_panel_style(Color("e8c98a"), _with_alpha(MIDNIGHT, 1.0))
+		_panel_style(
+			Color("e8c98a"),
+			_with_alpha(MIDNIGHT, 1.0)
+		)
 	)
+
 	result.set_stylebox(
 		"focus",
 		"Button",
-		_panel_style(Color("e8c98a"), _with_alpha(STONE, 0.95), 6, 3)
+		_panel_style(
+			Color("e8c98a"),
+			_with_alpha(STONE, 0.95),
+			6,
+			3
+		)
 	)
 
 	for color_name in [
@@ -886,9 +982,23 @@ func _show_toast(message: String, color: Color = FIRE) -> void:
 		_toast_tween.kill()
 
 	_toast_tween = create_tween()
-	_toast_tween.tween_property(_toast, "modulate:a", 1.0, 0.3)
+
+	_toast_tween.tween_property(
+		_toast,
+		"modulate:a",
+		1.0,
+		0.3
+	)
+
 	_toast_tween.tween_interval(3.0)
-	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.5)
+
+	_toast_tween.tween_property(
+		_toast,
+		"modulate:a",
+		0.0,
+		0.5
+	)
+
 	_toast_tween.tween_callback(
 		func() -> void:
 			_toast.visible = false
