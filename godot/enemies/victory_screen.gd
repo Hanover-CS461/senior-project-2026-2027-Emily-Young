@@ -134,17 +134,46 @@ func _input(event: InputEvent) -> void:
 func _connect_boss() -> void:
 	await get_tree().process_frame            # make sure the boss has joined its group
 	var boss := get_tree().get_first_node_in_group(boss_group)
+
 	if boss == null:
 		return
+
 	if boss.has_signal("fight_started"):
-		boss.connect("fight_started", _on_fight_started)
+		var fight_callback := Callable(self, "_on_fight_started")
+
+		if not boss.is_connected("fight_started", fight_callback):
+			boss.connect("fight_started", fight_callback)
+
 	if boss.has_signal("defeated"):
-		boss.connect("defeated", _on_boss_defeated.bind(boss))
+		var defeated_callback := Callable(self, "_on_boss_defeated")
+
+		if not boss.is_connected("defeated", defeated_callback):
+			boss.connect("defeated", defeated_callback)
+	else:
+		push_warning(
+			"VictoryScreen: The boss was found, but it has no 'defeated' signal."
+		)
 
 
 func _on_fight_started() -> void:
 	_fight_start_ms = Time.get_ticks_msec()
+	_resurrections = 0
+	_defeat_pending = false
 
+
+func _on_boss_defeated() -> void:
+	if _defeat_pending or _showing:
+		return
+
+	_defeat_pending = true
+
+	await get_tree().create_timer(
+		maxf(0.0, delay_after_defeat),
+		true
+	).timeout
+
+	if not is_inside_tree():
+		return
 
 func _on_boss_defeated(boss: Node) -> void:
 	if is_instance_valid(boss) and "_lives_used" in boss:
@@ -157,6 +186,7 @@ func _on_boss_defeated(boss: Node) -> void:
 func show_screen(extra_text: String = "") -> void:
 	if _showing:
 		return
+
 	_showing = true
 
 	var lines: Array[String] = []
