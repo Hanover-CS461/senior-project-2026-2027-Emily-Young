@@ -132,10 +132,19 @@ func _input(event: InputEvent) -> void:
 # ================================================================
 
 func _connect_boss() -> void:
-	await get_tree().process_frame            # make sure the boss has joined its group
+	await get_tree().process_frame
+
+	if not is_inside_tree():
+		return
+
 	var boss := get_tree().get_first_node_in_group(boss_group)
 
 	if boss == null:
+		push_warning(
+			"VictoryScreen: No boss found in group '%s'. "
+			% boss_group
+			+ "Check that the boss joins this group."
+		)
 		return
 
 	if boss.has_signal("fight_started"):
@@ -175,53 +184,86 @@ func _on_boss_defeated() -> void:
 	if not is_inside_tree():
 		return
 
-func _on_boss_defeated(boss: Node) -> void:
-	if is_instance_valid(boss) and "_lives_used" in boss:
-		_resurrections = int(boss.get("_lives_used"))
-	await get_tree().create_timer(delay_after_defeat, false).timeout
 	show_screen()
 
 
-# ------------------------------------------------------------------ public API
+# ================================================================
+# PUBLIC API
+# ================================================================
+
 func show_screen(extra_text: String = "") -> void:
 	if _showing:
 		return
 
 	_showing = true
+	_defeat_pending = false
 
 	var lines: Array[String] = []
+
 	if _fight_start_ms > 0:
-		var secs := int((Time.get_ticks_msec() - _fight_start_ms) / 1000.0)
-		lines.append("Boss fight time   %d:%02d" % [secs / 60, secs % 60])
-		lines.append("Resurrections endured   %d" % _resurrections)
-	if extra_text != "":
+		var elapsed_seconds := int(
+			(Time.get_ticks_msec() - _fight_start_ms) / 1000.0
+		)
+
+		lines.append(
+			"Boss fight time   %d:%02d"
+			% [elapsed_seconds / 60, elapsed_seconds % 60]
+		)
+
+		lines.append(
+			"Resurrections endured   %d"
+			% _resurrections
+		)
+
+	if not extra_text.is_empty():
 		lines.append(extra_text)
+
 	_stats.text = "\n".join(lines)
 	_stats.visible = not lines.is_empty()
 
 	_prev_mouse_mode = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
 	if pause_game:
 		get_tree().paused = true
 
 	visible = true
+
 	_btn_lobby.disabled = true
 	_btn_stay.disabled = true
+
 	_root.modulate.a = 0.0
 	_panel.scale = Vector2(0.92, 0.92)
 
-	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel(true)
-	tw.tween_property(_root, "modulate:a", 1.0, fade_time)
-	tw.tween_property(_panel, "scale", Vector2.ONE, fade_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.chain().tween_interval(0.5)
-	tw.chain().tween_callback(_on_ready_for_input)
+	var tween := create_tween()
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.set_parallel(true)
+
+	tween.tween_property(
+		_root,
+		"modulate:a",
+		1.0,
+		fade_time
+	)
+
+	tween.tween_property(
+		_panel,
+		"scale",
+		Vector2.ONE,
+		fade_time
+	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	tween.chain().tween_interval(0.5)
+	tween.tween_callback(_on_ready_for_input)
 
 
 func hide_screen() -> void:
 	_showing = false
 	visible = false
+
 	if pause_game:
 		get_tree().paused = false
+
 	Input.mouse_mode = _prev_mouse_mode
 
 
@@ -327,9 +369,16 @@ func _build_ui() -> void:
 	_root.add_child(center)
 
 	_panel = PanelContainer.new()
-	_panel.add_theme_stylebox_override("panel", _box(COL_PANEL, COL_GOLD.darkened(0.25), 3, 6, 44))
+	_panel.add_theme_stylebox_override(
+		"panel",
+		_box(COL_PANEL, COL_GOLD.darkened(0.25), 3, 6, 44)
+	)
 	center.add_child(_panel)
-	_panel.resized.connect(func(): _panel.pivot_offset = _panel.size * 0.5)
+
+	_panel.resized.connect(
+		func():
+			_panel.pivot_offset = _panel.size * 0.5
+	)
 
 	var vb := VBoxContainer.new()
 	vb.custom_minimum_size = Vector2(500, 0)
@@ -337,7 +386,10 @@ func _build_ui() -> void:
 	_panel.add_child(vb)
 
 	_title = _label(title_text, 58, COL_GOLD)
-	_title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	_title.add_theme_color_override(
+		"font_shadow_color",
+		Color(0, 0, 0, 0.7)
+	)
 	_title.add_theme_constant_override("shadow_offset_y", 3)
 	vb.add_child(_title)
 
