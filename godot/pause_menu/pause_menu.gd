@@ -130,6 +130,24 @@ func _input(event: InputEvent) -> void:
 	if _returning_to_menu:
 		return
 
+	# Handle keyboard and D-pad navigation here so Godot's
+	# automatic focus navigation cannot move the selection twice.
+	if _root.visible:
+		var direction := 0
+
+		if event.is_action_pressed("ui_up") and not event.is_echo():
+			direction = -1
+		elif event.is_action_pressed("ui_down") and not event.is_echo():
+			direction = 1
+
+		if direction != 0:
+			if _menu_nav_cooldown <= 0.0:
+				_move_pause_selection(direction)
+				_menu_nav_cooldown = menu_navigation_delay
+
+			get_viewport().set_input_as_handled()
+			return
+
 	if not _is_pause_event(event):
 		return
 
