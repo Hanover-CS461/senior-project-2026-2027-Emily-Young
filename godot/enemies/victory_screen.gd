@@ -265,26 +265,52 @@ func _on_ready_for_input() -> void:
 
 
 func _on_lobby() -> void:
+	if not _showing:
+		return
+
 	lobby_requested.emit()
-	if lobby_scene == "":
-		push_warning("VictoryScreen: set `lobby_scene` in the inspector so the lobby button knows where to go.")
+
+	if lobby_scene.is_empty():
+		push_warning(
+			"VictoryScreen: Set lobby_scene in the Inspector "
+			+ "before using the Return to Lobby button."
+		)
 		hide_screen()
 		return
+
 	if clear_checkpoint_on_leave:
-		var cm := get_node_or_null("/root/CheckpointManager")
-		if cm and cm.has_method("clear"):
-			cm.clear()
+		var checkpoint_manager := get_node_or_null(
+			"/root/CheckpointManager"
+		)
+
+		if checkpoint_manager != null:
+			if checkpoint_manager.has_method("clear"):
+				checkpoint_manager.clear()
+
 	get_tree().paused = false
 	Input.mouse_mode = _prev_mouse_mode
-	get_tree().change_scene_to_file(lobby_scene)
+
+	var error := get_tree().change_scene_to_file(lobby_scene)
+
+	if error != OK:
+		push_error(
+			"VictoryScreen: Failed to load lobby scene. Error: %s"
+			% error
+		)
 
 
 func _on_stay() -> void:
+	if not _showing:
+		return
+
 	stay_requested.emit()
 	hide_screen()
 
 
-# ------------------------------------------------------------------ UI construction
+# ================================================================
+# UI CONSTRUCTION
+# ================================================================
+
 func _build_ui() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
