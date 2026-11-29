@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
-[ext_resource type="Script" path="res://ui/victory_screen.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dtds5bg5x2ovc" path="res://enemies/victory_screen.gd" id="1_script"]
 
 [node name="VictoryScreen" type="CanvasLayer"]
 process_mode = 3
