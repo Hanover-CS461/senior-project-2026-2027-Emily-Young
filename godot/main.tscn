@@ -11,10 +11,10 @@
 [ext_resource type="Script" uid="uid://bkpsm3h7vg8m5" path="res://player_hud.gd" id="14_vivmo"]
 [ext_resource type="PackedScene" uid="uid://j5lk4xmfrr65" path="res://playable_character/Knight/knight.tscn" id="14_w48qg"]
 [ext_resource type="AudioStream" uid="uid://dts5hhcrwq2f0" path="res://Audio/jean-paul-v-au-chateau-de-langeais-307767.mp3" id="15_vivmo"]
+[ext_resource type="Script" uid="uid://c4c8w5b7klr31" path="res://quest_master_ui.gd" id="16_2cqfq"]
 [ext_resource type="PackedScene" uid="uid://chtkimjeg1n31" path="res://Virelune_DelversHollow.glb" id="34_0rl1p"]
 [ext_resource type="PackedScene" uid="uid://bf857op33rnd" path="res://playable_character/barbarian/barbarian.tscn" id="34_4k2k6"]
 [ext_resource type="Script" uid="uid://c4cuv5qekrb6v" path="res://playable_character/barbarian/barbarian.gd" id="35_0rl1p"]
-[ext_resource type="PackedScene" uid="uid://d05ilvutopy84" path="res://screens/Dungeon1.tscn" id="36_ok6jj"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_7dm0k"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -123,14 +123,14 @@ render_target_update_mode = 4
 [node name="Player2SplitCamera" type="Camera3D" parent="SplitScreen/VBoxContainer/Player2Viewport/SubViewport" unique_id=856477342]
 current = true
 
-[node name="DungeonKeeper" parent="." unique_id=1710661864 instance=ExtResource("34_4k2k6")]
+[node name="QuestMaster" parent="." unique_id=1710661864 node_paths=PackedStringArray("quest_master_ui") instance=ExtResource("34_4k2k6")]
 transform = Transform3D(0.22651309, 0, -0.2365886, 0, 0.32753983, 0, 0.2365886, 0, 0.22651309, -5.3239183, 0.2811463, 2.7516117)
 script = ExtResource("35_0rl1p")
-dungeon_scene = ExtResource("36_ok6jj")
+quest_master_ui = NodePath("../QuestMasterUI")
 
-[node name="InteractionArea" type="Area3D" parent="DungeonKeeper" unique_id=1754320801]
+[node name="InteractionArea" type="Area3D" parent="QuestMaster" unique_id=1754320801]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="DungeonKeeper/InteractionArea" unique_id=149271843]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="QuestMaster/InteractionArea" unique_id=149271843]
 transform = Transform3D(2.0000002, 0, -5.9604645e-08, 0, 2, 0, 5.9604645e-08, 0, 2.0000002, 0.14814997, 1.4290732, -0.31366658)
 shape = SubResource("SphereShape3D_d87lq")
 
@@ -147,3 +147,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.556316, 0.5918002, 5.54892
 stream = ExtResource("15_vivmo")
 autoplay = true
 max_distance = 4096.0
+
+[node name="QuestMasterUI" type="CanvasLayer" parent="." unique_id=246834110]
+script = ExtResource("16_2cqfq")
+sealed_sanctum_scene = "uid://d05ilvutopy84"
