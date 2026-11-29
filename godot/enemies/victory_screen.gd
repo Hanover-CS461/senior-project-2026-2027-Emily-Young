@@ -1,27 +1,33 @@
+
 class_name VictoryScreen
 extends CanvasLayer
-## "Dungeon cleared" screen, styled like the game over screen (blue-charcoal panel,
-## bronze trim) but in gold. Shows after the boss is defeated and asks the player(s)
-## whether to return to the lobby.
+## "Dungeon cleared" screen.
+## Automatically finds the boss in the "boss" group and listens for defeat.
 ##
-## Setup: instance victory_screen.tscn in your level, then set `lobby_scene` in the
-## inspector. That's it - it finds the node in group "boss" (Ossuarch Veyl) by itself,
-## listens for his `defeated` signal and pops up a few seconds later.
-## Manual use: $VictoryScreen.show_screen("Any extra line of text")
+## Setup:
+## 1. Instance victory_screen.tscn in your level.
+## 2. Set lobby_scene in the Inspector.
+##
+## Manual use:
+## $VictoryScreen.show_screen("Any extra line of text")
 
 signal lobby_requested
 signal stay_requested
 
-@export_file("*.tscn") var lobby_scene := ""         ## scene the lobby button loads
+@export_file("*.tscn") var lobby_scene := ""
 @export var title_text := "DUNGEON CLEARED"
 @export var subtitle_text := "The Hollow Magister is unmade.\nThe Sealed Sanctum falls silent."
 @export var prompt_text := "Return to the lobby?"
-@export var delay_after_defeat := 4.8                ## lets the boss death banner / fade play first
+@export var delay_after_defeat := 4.8
 @export var pause_game := true
 @export var clear_checkpoint_on_leave := true
 @export var auto_connect_boss := true
 @export var boss_group: StringName = &"boss"
 @export var fade_time := 1.4
+
+@export_group("Shared Controller Navigation")
+@export var menu_navigation_dead_zone: float = 0.6
+@export var menu_navigation_delay: float = 0.22
 
 const COL_DIM := Color(0.02, 0.03, 0.05, 0.86)
 const COL_PANEL := Color(0.045, 0.055, 0.085, 0.96)
@@ -40,22 +46,91 @@ var _stats: Label
 var _prompt: Label
 var _btn_lobby: Button
 var _btn_stay: Button
+
 var _prev_mouse_mode := Input.MOUSE_MODE_VISIBLE
 var _showing := false
+var _defeat_pending := false
+
 var _fight_start_ms := 0
 var _resurrections := 0
+
+var _menu_nav_cooldown: float = 0.0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 90
+
 	_build_ui()
 	visible = false
+
 	if auto_connect_boss:
-		_connect_boss()
+		call_deferred("_connect_boss")
 
 
-# ------------------------------------------------------------------ boss hookup
+func _process(delta: float) -> void:
+	if not _showing:
+		return
+
+	_menu_nav_cooldown = maxf(
+		0.0,
+		_menu_nav_cooldown - delta
+	)
+
+	# Either player's movement stick can navigate the shared menu.
+	var mage_move: Vector2 = PlayerInput.get_move(1)
+	var knight_move: Vector2 = PlayerInput.get_move(2)
+
+	var vertical := 0.0
+
+	if (
+		mage_move.y < -menu_navigation_dead_zone
+		or knight_move.y < -menu_navigation_dead_zone
+	):
+		vertical = -1.0
+	elif (
+		mage_move.y > menu_navigation_dead_zone
+		or knight_move.y > menu_navigation_dead_zone
+	):
+		vertical = 1.0
+
+	if vertical != 0.0 and _menu_nav_cooldown <= 0.0:
+		_move_selection(int(vertical))
+		_menu_nav_cooldown = menu_navigation_delay
+
+	# Either player can activate the currently highlighted button.
+	var mage_interact: bool = PlayerInput.consume_interaction(1)
+	var knight_interact: bool = PlayerInput.consume_interaction(2)
+
+	if mage_interact or knight_interact:
+		_activate_selection()
+
+
+func _input(event: InputEvent) -> void:
+	if not _showing:
+		return
+
+	var direction := 0
+
+	if event.is_action_pressed("ui_up") and not event.is_echo():
+		direction = -1
+	elif event.is_action_pressed("ui_down") and not event.is_echo():
+		direction = 1
+
+	if direction == 0:
+		return
+
+	if _menu_nav_cooldown <= 0.0:
+		_move_selection(direction)
+		_menu_nav_cooldown = menu_navigation_delay
+
+	get_viewport().set_input_as_handled()
+
+
+# ================================================================
+# BOSS CONNECTION
+# ================================================================
+
 func _connect_boss() -> void:
 	await get_tree().process_frame            # make sure the boss has joined its group
 	var boss := get_tree().get_first_node_in_group(boss_group)
@@ -120,10 +195,42 @@ func hide_screen() -> void:
 	Input.mouse_mode = _prev_mouse_mode
 
 
-# ------------------------------------------------------------------ buttons
+# ================================================================
+# SHARED MENU NAVIGATION
+# ================================================================
+
+func _move_selection(direction: int) -> void:
+	var focused := get_viewport().gui_get_focus_owner()
+
+	if focused == _btn_lobby:
+		_btn_stay.grab_focus()
+	else:
+		_btn_lobby.grab_focus()
+
+
+func _activate_selection() -> void:
+	var focused := get_viewport().gui_get_focus_owner()
+
+	if focused == _btn_stay:
+		if not _btn_stay.disabled:
+			_btn_stay.pressed.emit()
+	else:
+		if not _btn_lobby.disabled:
+			_btn_lobby.pressed.emit()
+
+
+# ================================================================
+# BUTTONS
+# ================================================================
+
 func _on_ready_for_input() -> void:
+	if not is_inside_tree() or not _showing:
+		return
+
 	_btn_lobby.disabled = false
 	_btn_stay.disabled = false
+
+	_menu_nav_cooldown = menu_navigation_delay
 	_btn_lobby.grab_focus()
 
 
