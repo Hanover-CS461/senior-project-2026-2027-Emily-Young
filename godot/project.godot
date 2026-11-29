@@ -25,6 +25,7 @@ ArduinoMage="*uid://dyvllyjep8pyu"
 ArduinoKnight="*uid://qkxjyhqs0aqe"
 PlayerInput="*uid://c4k26l1w6eoal"
 GameManager="*uid://bnprxrg2j8v5r"
+DungeonProgress="*uid://drto5vmnp4lvh"
 
 [display]
 
