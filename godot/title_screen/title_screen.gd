@@ -168,6 +168,32 @@ func _ready() -> void:
 # SHARED INPUT AND MENU NAVIGATION
 # -------------------------------------------------------------------
 
+func _input(event: InputEvent) -> void:
+	if _busy:
+		return
+
+	var direction := 0
+
+	# Intercept navigation before Godot's built-in focus movement.
+	if event.is_action_pressed("ui_up") and not event.is_echo():
+		direction = -1
+	elif event.is_action_pressed("ui_down") and not event.is_echo():
+		direction = 1
+
+	if direction == 0:
+		return
+
+	if _menu_nav_cooldown <= 0.0:
+		if _overlay.visible:
+			_move_panel_selection(direction)
+		else:
+			_move_menu_selection(direction)
+
+		_menu_nav_cooldown = _menu_nav_delay
+
+	get_viewport().set_input_as_handled()
+
+
 func _process(delta: float) -> void:
 	if _busy:
 		return
