@@ -3,9 +3,11 @@ extends Node3D
 
 @export var open_height: float = 3.0
 @export var open_speed: float = 3.0
+@export var debug_interval: float = 1.0
 
 var gate_open: bool = false
 var starting_position: Vector3
+var debug_timer: float = 0.0
 
 @onready var gate_bars: Node3D = get_node("gate-metal-bars")
 
@@ -13,18 +15,39 @@ var starting_position: Vector3
 func _ready() -> void:
 	starting_position = gate_bars.position
 
+	print("\n========== GATE INITIALIZED ==========")
+	print("Gate: ", get_path())
+	print("Initial gate minions: ", get_tree().get_nodes_in_group("gate_minions").size())
+
+	print_gate_minions()
+	print("======================================\n")
+
 
 func _process(delta: float) -> void:
 	if not gate_open:
-		var remaining_minions: Array[Node] = (
-			get_tree().get_nodes_in_group("gate_minions")
-		)
+		debug_timer += delta
+
+		var remaining_minions: Array[Node] = []
+
+		for minion in get_tree().get_nodes_in_group("gate_minions"):
+			if not is_instance_valid(minion):
+				continue
+
+			if minion.is_queued_for_deletion():
+				continue
+
+			remaining_minions.append(minion)
+
+		if debug_timer >= debug_interval:
+			debug_timer = 0.0
+
+			print("\nGATE CHECK: ", remaining_minions.size(), " minions remaining.")
+
+			for minion in remaining_minions:
+				print("  STILL COUNTING: ", minion.get_path())
 
 		if remaining_minions.is_empty():
-			gate_open = true
-			print("All three minions are dead! Opening gate!")
-
-			revive_dead_players()
+			open_gate()
 
 	if gate_open:
 		var target_position: Vector3 = starting_position + Vector3(
@@ -35,8 +58,42 @@ func _process(delta: float) -> void:
 
 		gate_bars.position = gate_bars.position.lerp(
 			target_position,
-			open_speed * delta
+			minf(1.0, open_speed * delta)
 		)
+
+
+# ==========================================
+# OPEN GATE
+# ==========================================
+
+func open_gate() -> void:
+	if gate_open:
+		return
+
+	gate_open = true
+
+	print("\n======================================")
+	print("ALL GATE MINIONS DEFEATED!")
+	print("OPENING GATE!")
+	print("======================================\n")
+
+	revive_dead_players()
+
+
+# ==========================================
+# DEBUG
+# ==========================================
+
+func print_gate_minions() -> void:
+	var minions = get_tree().get_nodes_in_group("gate_minions")
+
+	print("CURRENT GATE MINION GROUP MEMBERS:")
+
+	if minions.is_empty():
+		print("  NONE")
+
+	for minion in minions:
+		print("  ", minion.get_path())
 
 
 # ==========================================
@@ -46,11 +103,11 @@ func _process(delta: float) -> void:
 func revive_dead_players() -> void:
 	var players: Array[Node] = get_tree().get_nodes_in_group("players")
 
-	# Fallback if the players have not been added to a shared group.
 	if players.is_empty():
 		players.append_array(
 			get_tree().get_nodes_in_group("player_1")
 		)
+
 		players.append_array(
 			get_tree().get_nodes_in_group("player_2")
 		)
@@ -71,7 +128,6 @@ func revive_dead_players() -> void:
 			if player is Node3D:
 				var player_node: Node3D = player as Node3D
 
-				# Temporary: revive where the player currently is.
 				player.call("revive", player_node.global_position)
 				revived_any_player = true
 

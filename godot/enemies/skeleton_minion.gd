@@ -70,6 +70,7 @@ func _ready() -> void:
 	randomize()
 
 	add_to_group("enemies")
+	add_to_group("gate_minions")
 
 	max_health = health
 
@@ -160,10 +161,8 @@ func apply_spawn_scale() -> void:
 
 	var original_body_transform: Transform3D = global_transform
 
-	# Scale only the visual hierarchy.
 	visual_model.scale *= spawn_visual_scale
 
-	# Preserve the physics body's world transform.
 	global_transform = original_body_transform
 
 	spawn_scale_applied = true
@@ -184,10 +183,8 @@ func _process(_delta: float) -> void:
 
 	visual_model.global_position = desired_visual_transform.origin
 
-	# Correct the imported model's facing direction visually.
 	visual_model.global_rotation = desired_visual_transform.basis.get_euler() + Vector3(0.0, PI, 0.0)
 
-	# Keep the physics body at its original world transform.
 	global_transform = body_world_transform
 
 
@@ -446,6 +443,21 @@ func take_damage(amount: float) -> void:
 
 
 # ============================================================
+# REMOVE GATE GROUP FROM MINION AND PARENT WRAPPERS
+# ============================================================
+
+func remove_from_gate_group_hierarchy() -> void:
+	var current_node: Node = self
+
+	while current_node != null:
+		if current_node.is_in_group("gate_minions"):
+			print("REMOVING GATE GROUP: ", current_node.get_path())
+			current_node.remove_from_group("gate_minions")
+
+		current_node = current_node.get_parent()
+
+
+# ============================================================
 # DEATH
 # ============================================================
 
@@ -454,6 +466,10 @@ func die() -> void:
 		return
 
 	print("Skeleton Minion died!")
+
+	# Remove this minion and any grouped parent wrappers
+	# from the gate's enemy count.
+	remove_from_gate_group_hierarchy()
 
 	is_dying = true
 	died.emit(self)
@@ -503,6 +519,8 @@ func process_death(delta: float) -> void:
 
 
 func remove_minion_visual() -> void:
+	print("MINION REMOVED: ", get_path())
+
 	if is_instance_valid(visual_model):
 		visual_model.queue_free()
 	else:
@@ -560,7 +578,6 @@ func start_awakening(apply_small_scale: bool) -> void:
 		push_error("Skeleton Minion cannot activate: visual model or AnimationPlayer is missing.")
 		return
 
-	# Only Mage-summoned Minions receive the smaller scale.
 	if apply_small_scale:
 		apply_spawn_scale()
 
@@ -594,18 +611,19 @@ func start_awakening(apply_small_scale: bool) -> void:
 	play_animation(chosen_animation)
 
 
-# Mage summons: smaller minion.
+# Mage summons: smaller minions that do not count toward dungeon gates.
 func activate() -> void:
+	remove_from_gate_group_hierarchy()
 	start_awakening(true)
 
 
-# Naturally placed enemies: normal size.
+# Naturally placed enemies: normal size and count toward dungeon gates.
 func wake_up() -> void:
 	start_awakening(false)
 
 
 # ============================================================
-# FIGHT AREA DIAGNOSTICS
+# FIGHT AREA
 # ============================================================
 
 func _on_fight_area_body_entered(body: Node3D) -> void:
