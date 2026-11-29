@@ -1,0 +1,252 @@
+class_name VictoryScreen
+extends CanvasLayer
+## "Dungeon cleared" screen, styled like the game over screen (blue-charcoal panel,
+## bronze trim) but in gold. Shows after the boss is defeated and asks the player(s)
+## whether to return to the lobby.
+##
+## Setup: instance victory_screen.tscn in your level, then set `lobby_scene` in the
+## inspector. That's it - it finds the node in group "boss" (Ossuarch Veyl) by itself,
+## listens for his `defeated` signal and pops up a few seconds later.
+## Manual use: $VictoryScreen.show_screen("Any extra line of text")
+
+signal lobby_requested
+signal stay_requested
+
+@export_file("*.tscn") var lobby_scene := ""         ## scene the lobby button loads
+@export var title_text := "DUNGEON CLEARED"
+@export var subtitle_text := "The Hollow Magister is unmade.\nThe Sealed Sanctum falls silent."
+@export var prompt_text := "Return to the lobby?"
+@export var delay_after_defeat := 4.8                ## lets the boss death banner / fade play first
+@export var pause_game := true
+@export var clear_checkpoint_on_leave := true
+@export var auto_connect_boss := true
+@export var boss_group: StringName = &"boss"
+@export var fade_time := 1.4
+
+const COL_DIM := Color(0.02, 0.03, 0.05, 0.86)
+const COL_PANEL := Color(0.045, 0.055, 0.085, 0.96)
+const COL_BRONZE := Color(0.62, 0.42, 0.18)
+const COL_BRONZE_DIM := Color(0.36, 0.25, 0.12)
+const COL_GOLD := Color(1.0, 0.82, 0.4)
+const COL_CYAN := Color(0.4, 0.8, 1.0)
+const COL_TEXT := Color(0.84, 0.9, 0.96)
+const COL_MUTED := Color(0.55, 0.62, 0.7)
+
+var _root: Control
+var _panel: PanelContainer
+var _title: Label
+var _subtitle: Label
+var _stats: Label
+var _prompt: Label
+var _btn_lobby: Button
+var _btn_stay: Button
+var _prev_mouse_mode := Input.MOUSE_MODE_VISIBLE
+var _showing := false
+var _fight_start_ms := 0
+var _resurrections := 0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 90
+	_build_ui()
+	visible = false
+	if auto_connect_boss:
+		_connect_boss()
+
+
+# ------------------------------------------------------------------ boss hookup
+func _connect_boss() -> void:
+	await get_tree().process_frame            # make sure the boss has joined its group
+	var boss := get_tree().get_first_node_in_group(boss_group)
+	if boss == null:
+		return
+	if boss.has_signal("fight_started"):
+		boss.connect("fight_started", _on_fight_started)
+	if boss.has_signal("defeated"):
+		boss.connect("defeated", _on_boss_defeated.bind(boss))
+
+
+func _on_fight_started() -> void:
+	_fight_start_ms = Time.get_ticks_msec()
+
+
+func _on_boss_defeated(boss: Node) -> void:
+	if is_instance_valid(boss) and "_lives_used" in boss:
+		_resurrections = int(boss.get("_lives_used"))
+	await get_tree().create_timer(delay_after_defeat, false).timeout
+	show_screen()
+
+
+# ------------------------------------------------------------------ public API
+func show_screen(extra_text: String = "") -> void:
+	if _showing:
+		return
+	_showing = true
+
+	var lines: Array[String] = []
+	if _fight_start_ms > 0:
+		var secs := int((Time.get_ticks_msec() - _fight_start_ms) / 1000.0)
+		lines.append("Boss fight time   %d:%02d" % [secs / 60, secs % 60])
+		lines.append("Resurrections endured   %d" % _resurrections)
+	if extra_text != "":
+		lines.append(extra_text)
+	_stats.text = "\n".join(lines)
+	_stats.visible = not lines.is_empty()
+
+	_prev_mouse_mode = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if pause_game:
+		get_tree().paused = true
+
+	visible = true
+	_btn_lobby.disabled = true
+	_btn_stay.disabled = true
+	_root.modulate.a = 0.0
+	_panel.scale = Vector2(0.92, 0.92)
+
+	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel(true)
+	tw.tween_property(_root, "modulate:a", 1.0, fade_time)
+	tw.tween_property(_panel, "scale", Vector2.ONE, fade_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_interval(0.5)
+	tw.chain().tween_callback(_on_ready_for_input)
+
+
+func hide_screen() -> void:
+	_showing = false
+	visible = false
+	if pause_game:
+		get_tree().paused = false
+	Input.mouse_mode = _prev_mouse_mode
+
+
+# ------------------------------------------------------------------ buttons
+func _on_ready_for_input() -> void:
+	_btn_lobby.disabled = false
+	_btn_stay.disabled = false
+	_btn_lobby.grab_focus()
+
+
+func _on_lobby() -> void:
+	lobby_requested.emit()
+	if lobby_scene == "":
+		push_warning("VictoryScreen: set `lobby_scene` in the inspector so the lobby button knows where to go.")
+		hide_screen()
+		return
+	if clear_checkpoint_on_leave:
+		var cm := get_node_or_null("/root/CheckpointManager")
+		if cm and cm.has_method("clear"):
+			cm.clear()
+	get_tree().paused = false
+	Input.mouse_mode = _prev_mouse_mode
+	get_tree().change_scene_to_file(lobby_scene)
+
+
+func _on_stay() -> void:
+	stay_requested.emit()
+	hide_screen()
+
+
+# ------------------------------------------------------------------ UI construction
+func _build_ui() -> void:
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_root)
+
+	var dim := ColorRect.new()
+	dim.color = COL_DIM
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root.add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(center)
+
+	_panel = PanelContainer.new()
+	_panel.add_theme_stylebox_override("panel", _box(COL_PANEL, COL_GOLD.darkened(0.25), 3, 6, 44))
+	center.add_child(_panel)
+	_panel.resized.connect(func(): _panel.pivot_offset = _panel.size * 0.5)
+
+	var vb := VBoxContainer.new()
+	vb.custom_minimum_size = Vector2(500, 0)
+	vb.add_theme_constant_override("separation", 14)
+	_panel.add_child(vb)
+
+	_title = _label(title_text, 58, COL_GOLD)
+	_title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	_title.add_theme_constant_override("shadow_offset_y", 3)
+	vb.add_child(_title)
+
+	vb.add_child(_divider())
+
+	_subtitle = _label(subtitle_text, 18, COL_MUTED)
+	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(_subtitle)
+
+	_stats = _label("", 16, COL_TEXT)
+	vb.add_child(_stats)
+
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 8)
+	vb.add_child(gap)
+
+	_prompt = _label(prompt_text, 24, COL_CYAN)
+	vb.add_child(_prompt)
+
+	_btn_lobby = _make_button("Return to Lobby", true)
+	_btn_lobby.pressed.connect(_on_lobby)
+	vb.add_child(_btn_lobby)
+
+	_btn_stay = _make_button("Keep Exploring", false)
+	_btn_stay.pressed.connect(_on_stay)
+	vb.add_child(_btn_stay)
+
+
+func _label(text: String, size: int, color: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	return l
+
+
+func _divider() -> ColorRect:
+	var d := ColorRect.new()
+	d.color = COL_GOLD.darkened(0.3)
+	d.custom_minimum_size = Vector2(0, 2)
+	return d
+
+
+func _make_button(text: String, primary: bool) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, 52 if primary else 46)
+	b.focus_mode = Control.FOCUS_ALL
+	b.add_theme_font_size_override("font_size", 22 if primary else 18)
+	var edge := COL_GOLD.darkened(0.2) if primary else COL_BRONZE_DIM
+	b.add_theme_stylebox_override("normal", _box(Color(0.09, 0.08, 0.06) if primary else Color(0.07, 0.09, 0.13), edge, 2, 4, 10))
+	b.add_theme_stylebox_override("hover", _box(Color(0.16, 0.13, 0.07) if primary else Color(0.1, 0.14, 0.2), COL_GOLD if primary else COL_CYAN, 2, 4, 10))
+	b.add_theme_stylebox_override("focus", _box(Color(0.16, 0.13, 0.07) if primary else Color(0.1, 0.14, 0.2), COL_GOLD if primary else COL_CYAN, 2, 4, 10))
+	b.add_theme_stylebox_override("pressed", _box(Color(0.25, 0.18, 0.06) if primary else Color(0.05, 0.2, 0.3), Color.WHITE, 2, 4, 10))
+	b.add_theme_stylebox_override("disabled", _box(Color(0.05, 0.06, 0.09), Color(0.2, 0.17, 0.12), 2, 4, 10))
+	b.add_theme_color_override("font_color", COL_GOLD if primary else COL_TEXT)
+	b.add_theme_color_override("font_hover_color", Color.WHITE)
+	b.add_theme_color_override("font_focus_color", Color.WHITE)
+	b.add_theme_color_override("font_pressed_color", Color.WHITE)
+	b.add_theme_color_override("font_disabled_color", Color(0.35, 0.38, 0.42))
+	return b
+
+
+func _box(bg: Color, border: Color, border_w: int, radius: int, margin: int) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(border_w)
+	s.set_corner_radius_all(radius)
+	s.content_margin_left = margin
+	s.content_margin_right = margin
+	s.content_margin_top = margin
+	s.content_margin_bottom = margin
+	return s
