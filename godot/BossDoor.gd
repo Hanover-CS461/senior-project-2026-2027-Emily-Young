@@ -16,10 +16,19 @@ var target_open_position: Vector3
 var player1_passed: bool = false
 var player2_passed: bool = false
 
+var player1_reference: Node3D
+var player2_reference: Node3D
+
+var revival_triggered: bool = false
+
 var debug_timer: float = 0.0
 
 @onready var passage_area: Area3D = get_node(passage_area_path)
 
+
+# ==================================================
+# READY
+# ==================================================
 
 func _ready() -> void:
 	starting_position = position
@@ -37,6 +46,10 @@ func _ready() -> void:
 	print("================================")
 
 
+# ==================================================
+# PROCESS
+# ==================================================
+
 func _process(delta: float) -> void:
 
 	# Check Skeleton Warriors.
@@ -51,6 +64,19 @@ func _process(delta: float) -> void:
 			target_open_position,
 			open_speed * delta
 		)
+
+		# Check when the door has completely opened.
+		if not revival_triggered:
+			if position.distance_to(target_open_position) < 0.01:
+				position = target_open_position
+				revival_triggered = true
+
+				print("BOSS DOOR FULLY OPEN!")
+				print("CHECKING PLAYER HEALTH...")
+
+				revive_dead_players()
+
+				print("BOSS DOOR REVIVAL CHECK COMPLETE!")
 
 	# Continuously check players while the gate is open.
 	if gate_open and not gate_closing:
@@ -69,6 +95,10 @@ func _process(delta: float) -> void:
 			print("BOSS DOOR FULLY CLOSED!")
 
 
+# ==================================================
+# SKELETON WARRIOR CHECK
+# ==================================================
+
 func all_skeleton_warriors_defeated() -> bool:
 	var warriors = get_tree().get_nodes_in_group("skeleton_warriors")
 
@@ -82,6 +112,62 @@ func all_skeleton_warriors_defeated() -> bool:
 
 	return true
 
+
+# ==================================================
+# PLAYER REVIVAL
+# ==================================================
+
+func revive_dead_players() -> void:
+	print("================================")
+	print("TEAM REVIVAL CHECK")
+	print("================================")
+
+	# Find players if references have not been assigned yet.
+	if not is_instance_valid(player1_reference):
+		player1_reference = find_player_by_group("player1")
+
+	if not is_instance_valid(player2_reference):
+		player2_reference = find_player_by_group("player2")
+
+	revive_player(player1_reference, "Player 1")
+	revive_player(player2_reference, "Player 2")
+
+	print("================================")
+
+
+func revive_player(player: Node3D, player_name: String) -> void:
+	if not is_instance_valid(player):
+		push_warning(player_name + " could not be found.")
+		return
+
+	if player.get("is_dead") != true:
+		print(player_name + " is alive. Keeping current health.")
+		return
+
+	print(player_name + " is dead! REVIVING...")
+
+	if player.has_method("revive"):
+		player.revive(player.global_position)
+		print(player_name + " revived!")
+	else:
+		push_error(
+			player_name + " is missing revive(spawn_position)!"
+		)
+
+
+func find_player_by_group(group_name: String) -> Node3D:
+	var players = get_tree().get_nodes_in_group(group_name)
+
+	for player in players:
+		if is_instance_valid(player) and player is Node3D:
+			return player as Node3D
+
+	return null
+
+
+# ==================================================
+# PASSAGE DETECTION
+# ==================================================
 
 func check_players_in_passage() -> void:
 	var overlapping_bodies = passage_area.get_overlapping_bodies()
@@ -106,16 +192,22 @@ func check_players_in_passage() -> void:
 
 		if player.is_in_group("player1") and not player1_passed:
 			player1_passed = true
+			player1_reference = player as Node3D
 			print("PLAYER 1 DETECTED IN PASSAGE!")
 
 		if player.is_in_group("player2") and not player2_passed:
 			player2_passed = true
+			player2_reference = player as Node3D
 			print("PLAYER 2 DETECTED IN PASSAGE!")
 
 	if player1_passed and player2_passed:
 		gate_closing = true
 		print("BOTH PLAYERS DETECTED! CLOSING BOSS DOOR!")
 
+
+# ==================================================
+# PLAYER GROUP DETECTION
+# ==================================================
 
 func find_player_group(body: Node) -> Node:
 	var current: Node = body
