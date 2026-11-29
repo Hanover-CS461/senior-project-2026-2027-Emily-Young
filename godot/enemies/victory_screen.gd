@@ -409,59 +409,150 @@ func _build_ui() -> void:
 	_prompt = _label(prompt_text, 24, COL_CYAN)
 	vb.add_child(_prompt)
 
-	_btn_lobby = _make_button("Return to Lobby", true)
+	_btn_lobby = _make_button("Return to Lobby")
 	_btn_lobby.pressed.connect(_on_lobby)
+	_btn_lobby.mouse_entered.connect(_btn_lobby.grab_focus)
 	vb.add_child(_btn_lobby)
 
-	_btn_stay = _make_button("Keep Exploring", false)
+	_btn_stay = _make_button("Keep Exploring")
 	_btn_stay.pressed.connect(_on_stay)
+	_btn_stay.mouse_entered.connect(_btn_stay.grab_focus)
 	vb.add_child(_btn_stay)
 
 
+# ================================================================
+# UI HELPERS
+# ================================================================
+
 func _label(text: String, size: int, color: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
-	return l
+	var label := Label.new()
+
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	label.add_theme_font_size_override(
+		"font_size",
+		size
+	)
+
+	label.add_theme_color_override(
+		"font_color",
+		color
+	)
+
+	return label
 
 
 func _divider() -> ColorRect:
-	var d := ColorRect.new()
-	d.color = COL_GOLD.darkened(0.3)
-	d.custom_minimum_size = Vector2(0, 2)
-	return d
+	var divider := ColorRect.new()
+
+	divider.color = COL_GOLD.darkened(0.3)
+	divider.custom_minimum_size = Vector2(0, 2)
+
+	return divider
 
 
-func _make_button(text: String, primary: bool) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(0, 52 if primary else 46)
-	b.focus_mode = Control.FOCUS_ALL
-	b.add_theme_font_size_override("font_size", 22 if primary else 18)
-	var edge := COL_GOLD.darkened(0.2) if primary else COL_BRONZE_DIM
-	b.add_theme_stylebox_override("normal", _box(Color(0.09, 0.08, 0.06) if primary else Color(0.07, 0.09, 0.13), edge, 2, 4, 10))
-	b.add_theme_stylebox_override("hover", _box(Color(0.16, 0.13, 0.07) if primary else Color(0.1, 0.14, 0.2), COL_GOLD if primary else COL_CYAN, 2, 4, 10))
-	b.add_theme_stylebox_override("focus", _box(Color(0.16, 0.13, 0.07) if primary else Color(0.1, 0.14, 0.2), COL_GOLD if primary else COL_CYAN, 2, 4, 10))
-	b.add_theme_stylebox_override("pressed", _box(Color(0.25, 0.18, 0.06) if primary else Color(0.05, 0.2, 0.3), Color.WHITE, 2, 4, 10))
-	b.add_theme_stylebox_override("disabled", _box(Color(0.05, 0.06, 0.09), Color(0.2, 0.17, 0.12), 2, 4, 10))
-	b.add_theme_color_override("font_color", COL_GOLD if primary else COL_TEXT)
-	b.add_theme_color_override("font_hover_color", Color.WHITE)
-	b.add_theme_color_override("font_focus_color", Color.WHITE)
-	b.add_theme_color_override("font_pressed_color", Color.WHITE)
-	b.add_theme_color_override("font_disabled_color", Color(0.35, 0.38, 0.42))
-	return b
+func _make_button(text: String) -> Button:
+	var button := Button.new()
+
+	button.text = text
+
+	# Both choices use identical dimensions and font sizes.
+	button.custom_minimum_size = Vector2(0, 52)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.focus_mode = Control.FOCUS_ALL
+
+	button.add_theme_font_size_override(
+		"font_size",
+		20
+	)
+
+	var normal_bg := Color(0.07, 0.09, 0.13)
+	var hover_bg := Color(0.1, 0.14, 0.2)
+
+	button.add_theme_stylebox_override(
+		"normal",
+		_box(normal_bg, COL_BRONZE_DIM, 2, 4, 10)
+	)
+
+	button.add_theme_stylebox_override(
+		"hover",
+		_box(hover_bg, COL_GOLD, 3, 4, 10)
+	)
+
+	button.add_theme_stylebox_override(
+		"focus",
+		_box(hover_bg, COL_CYAN, 3, 4, 10)
+	)
+
+	button.add_theme_stylebox_override(
+		"pressed",
+		_box(
+			Color(0.16, 0.14, 0.08),
+			COL_GOLD,
+			3,
+			4,
+			10
+		)
+	)
+
+	button.add_theme_stylebox_override(
+		"disabled",
+		_box(
+			Color(0.05, 0.06, 0.09),
+			Color(0.2, 0.17, 0.12),
+			2,
+			4,
+			10
+		)
+	)
+
+	button.add_theme_color_override(
+		"font_color",
+		COL_TEXT
+	)
+
+	button.add_theme_color_override(
+		"font_hover_color",
+		Color.WHITE
+	)
+
+	button.add_theme_color_override(
+		"font_focus_color",
+		Color.WHITE
+	)
+
+	button.add_theme_color_override(
+		"font_pressed_color",
+		Color.WHITE
+	)
+
+	button.add_theme_color_override(
+		"font_disabled_color",
+		Color(0.35, 0.38, 0.42)
+	)
+
+	return button
 
 
-func _box(bg: Color, border: Color, border_w: int, radius: int, margin: int) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.border_color = border
-	s.set_border_width_all(border_w)
-	s.set_corner_radius_all(radius)
-	s.content_margin_left = margin
-	s.content_margin_right = margin
-	s.content_margin_top = margin
-	s.content_margin_bottom = margin
-	return s
+func _box(
+	bg: Color,
+	border: Color,
+	border_w: int,
+	radius: int,
+	margin: int
+) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+
+	style.bg_color = bg
+	style.border_color = border
+
+	style.set_border_width_all(border_w)
+	style.set_corner_radius_all(radius)
+
+	style.content_margin_left = margin
+	style.content_margin_right = margin
+	style.content_margin_top = margin
+	style.content_margin_bottom = margin
+
+	return style
