@@ -437,11 +437,9 @@ func _return_to_main_menu() -> void:
 	print("PauseMenu: Returning to title screen.")
 	print("PauseMenu: Clearing the current game session.")
 
-	# Get the GameManager.
 	var game_manager: Node = get_node_or_null("/root/GameManager")
 
 	if is_instance_valid(game_manager):
-		# Clear checkpoint, saved positions, and team-wipe state.
 		if game_manager.has_method("clear_game_session"):
 			game_manager.call("clear_game_session")
 		else:
@@ -457,11 +455,9 @@ func _return_to_main_menu() -> void:
 		_returning_to_menu = false
 		return
 
-	# Restore mouse and pause state.
 	get_tree().paused = false
 	Input.mouse_mode = _prev_mouse_mode
 
-	# Load the title screen.
 	var error: Error = get_tree().change_scene_to_file(
 		main_menu_scene_path
 	)
@@ -680,6 +676,7 @@ func _load_settings() -> void:
 
 		if _cfg.has_section_key("audio", setting_key):
 			_apply_bus(bus_name, float(_cfg.get_value("audio", setting_key)))
+
 
 	if _cfg.has_section_key("video", "fullscreen"):
 		_apply_fullscreen(bool(_cfg.get_value("video", "fullscreen")))
