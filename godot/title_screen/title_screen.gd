@@ -249,9 +249,10 @@ func _move_menu_selection(direction: int) -> void:
 		_menu_controls[0].grab_focus()
 		return
 
-	var next_index: int = (
-		current_index + direction + _menu_controls.size()
-	) % _menu_controls.size()
+	var next_index: int = posmod(
+		current_index + direction,
+		_menu_controls.size()
+	)
 
 	_menu_controls[next_index].grab_focus()
 
@@ -280,9 +281,10 @@ func _move_panel_selection(direction: int) -> void:
 		_panel_nav_controls[0].grab_focus()
 		return
 
-	var next_index: int = (
-		current_index + direction + _panel_nav_controls.size()
-	) % _panel_nav_controls.size()
+	var next_index: int = posmod(
+		current_index + direction,
+		_panel_nav_controls.size()
+	)
 
 	_panel_nav_controls[next_index].grab_focus()
 
@@ -292,7 +294,7 @@ func _collect_buttons(node: Node, output: Array[Button]) -> void:
 		if child is Button:
 			var button := child as Button
 
-			if button.visible and not button.disabled:
+			if button.is_visible_in_tree() and not button.disabled:
 				output.append(button)
 
 		_collect_buttons(child, output)
@@ -326,14 +328,14 @@ func _scroll_panel_text(look: Vector2, delta: float) -> void:
 	if panel == null:
 		return
 
-	if abs(look.y) < panel_scroll_dead_zone:
+	if absf(look.y) < panel_scroll_dead_zone:
 		return
 
 	var scroll_amount: float = look.y * panel_scroll_speed * delta
 
-	# The How to Play and Credits panel uses this RichTextLabel.
 	if panel == _info_panel:
 		var bar := _info_body.get_v_scroll_bar()
+
 		bar.value = clampf(
 			bar.value + scroll_amount,
 			bar.min_value,
