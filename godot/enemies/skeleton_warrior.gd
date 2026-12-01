@@ -540,9 +540,15 @@ func take_damage(amount: float) -> void:
 	if not is_alive or amount <= 0.0:
 		return
 
+	# A frozen Warrior cannot hold his guard up, so freezing him
+	# is the way to break through the shield.
+	var statuses := get_node_or_null("StatusEffects") as StatusEffects
+	var shield_broken: bool = statuses != null and statuses.is_frozen()
+	var guard_active: bool = is_guarding and not is_attacking and not shield_broken
+
 	var damage_received := amount
 
-	if is_guarding and not is_attacking:
+	if guard_active:
 		damage_received *= (1.0 - shield_damage_reduction)
 		print("Shield reduced damage to: ", damage_received)
 
@@ -555,12 +561,25 @@ func take_damage(amount: float) -> void:
 		die()
 		return
 
-	if is_guarding and not is_attacking:
+	if guard_active:
 		play_shield_hit()
 	elif damage_received >= flinch_threshold:
 		flinch()
 	else:
 		play_animation(anim_hit)
+
+
+# Damage over time (burn). Ignores the shield and never staggers him,
+# otherwise every burn tick would stunlock the Warrior.
+func take_dot_damage(amount: float) -> void:
+	if not is_alive or amount <= 0.0:
+		return
+
+	health = maxf(0.0, health - amount)
+	health_changed.emit(health, max_health)
+
+	if health <= 0.0:
+		die()
 
 
 func flinch() -> void:
