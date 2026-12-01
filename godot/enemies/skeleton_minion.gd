@@ -40,7 +40,7 @@ var visual_model: Node3D
 var current_animation: String = ""
 
 var is_hit: bool = false
-var is_dying: bool = false
+var is_dead: bool = false
 
 var death_timer: float = 0.0
 var death_wait_time: float = 3.0
@@ -232,7 +232,7 @@ func _disable_collision_shapes(node: Node) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if is_dying:
+	if is_dead:
 		process_death(delta)
 		return
 
@@ -371,13 +371,7 @@ func is_player_dead(player: Node) -> bool:
 	if not is_instance_valid(player):
 		return true
 
-	if player.get("is_dead") == true:
-		return true
-
-	if player.get("is_alive") == false:
-		return true
-
-	return false
+	return player.get("is_dead") == true
 
 
 func get_closest_player():
@@ -434,7 +428,7 @@ func attack() -> void:
 
 
 func take_damage(amount: float) -> void:
-	if is_dying or amount <= 0.0:
+	if is_dead or amount <= 0.0:
 		return
 
 	health -= amount
@@ -482,7 +476,7 @@ func remove_from_gate_group_hierarchy() -> void:
 
 
 func die() -> void:
-	if is_dying:
+	if is_dead:
 		return
 
 	print("Skeleton Minion died!")
@@ -492,7 +486,7 @@ func die() -> void:
 
 	remove_from_gate_group_hierarchy()
 
-	is_dying = true
+	is_dead = true
 	died.emit(self)
 
 	is_hit = false
@@ -590,7 +584,7 @@ func set_fade(amount: float) -> void:
 func start_awakening(apply_small_scale: bool) -> void:
 	print("MINION ACTIVATION REQUESTED. Small scale: ", apply_small_scale)
 
-	if fight_started or is_awakening or is_dying:
+	if fight_started or is_awakening or is_dead:
 		print("MINION ACTIVATION IGNORED: Already active, awakening, or dead.")
 		return
 

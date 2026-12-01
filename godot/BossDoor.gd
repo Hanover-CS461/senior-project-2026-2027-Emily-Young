@@ -101,7 +101,7 @@ func all_skeleton_warriors_defeated() -> bool:
 
 	for warrior in warriors:
 		if is_instance_valid(warrior):
-			if warrior.get("is_alive") == true:
+			if warrior.get("is_dead") == false:
 				return false
 
 	return true

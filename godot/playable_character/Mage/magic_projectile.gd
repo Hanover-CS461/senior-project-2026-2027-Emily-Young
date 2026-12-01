@@ -355,7 +355,7 @@ func _enemies_near(center: Vector3, radius: float) -> Array[Node3D]:
 
 
 func _is_dead(node: Node) -> bool:
-	if node.get("is_alive") == false:
+	if node.get("is_dead") == true:
 		return true
 
 	if "health" in node and float(node.get("health")) <= 0.0:

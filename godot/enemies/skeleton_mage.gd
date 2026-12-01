@@ -190,6 +190,9 @@ var max_hp: float:
 		max_health = value
 
 var _state := State.DORMANT
+var is_dead: bool:
+	get:
+		return _state == State.DEAD
 var _phase := 1
 var _lives_left := 0
 var _lives_used := 0
@@ -711,8 +714,8 @@ func _build_aura() -> void:
 # ==================================================================================
 
 
-func take_damage(amount: Variant = 1.0, _a: Variant = null, _b: Variant = null) -> void:
-	var dmg := _to_float(amount)
+func take_damage(amount: float = 1.0) -> void:
+	var dmg := amount
 
 	if dmg <= 0.0:
 		return
@@ -778,24 +781,24 @@ func take_dot_damage(amount: float) -> void:
 		_enter_phase(p)
 
 
-func apply_damage(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void:
-	take_damage(a, b, c)
+func apply_damage(amount: float = 1.0) -> void:
+	take_damage(amount)
 
 
-func damage(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void:
-	take_damage(a, b, c)
+func damage(amount: float = 1.0) -> void:
+	take_damage(amount)
 
 
-func hurt(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void:
-	take_damage(a, b, c)
+func hurt(amount: float = 1.0) -> void:
+	take_damage(amount)
 
 
-func hit(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void:
-	take_damage(a, b, c)
+func hit(amount: float = 1.0) -> void:
+	take_damage(amount)
 
 
-func receive_damage(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void:
-	take_damage(a, b, c)
+func receive_damage(amount: float = 1.0) -> void:
+	take_damage(amount)
 
 
 func _phase_from_health() -> int:
@@ -2357,7 +2360,7 @@ func _players() -> Array[Node3D]:
 
 
 func _player_alive(p: Object) -> bool:
-	for prop in ["health", "hp", "current_health"]:
+	for prop in ["health", "hp"]:
 		if prop in p:
 			return float(p.get(prop)) > 0.0
 	return true
@@ -2384,7 +2387,7 @@ func _hurt_player(p: Variant, amount: float) -> void:
 	if _call_damage(p, amount):
 		return
 
-	for prop in ["health", "hp", "current_health"]:
+	for prop in ["health", "hp"]:
 		if prop in p:
 			p.set(prop, float(p.get(prop)) - amount)
 			return
@@ -2427,10 +2430,3 @@ func _required_args(obj: Object, method: StringName) -> int:
 
 	_method_cache[key] = req
 	return req
-
-
-func _to_float(v: Variant) -> float:
-	if typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT:
-		return float(v)
-
-	return 1.0

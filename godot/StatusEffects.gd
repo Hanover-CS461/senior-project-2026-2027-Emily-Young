@@ -240,7 +240,7 @@ func _dead() -> bool:
 	if not is_instance_valid(enemy):
 		return true
 
-	if enemy.get("is_alive") == false:
+	if enemy.get("is_dead") == true:
 		return true
 
 	if "health" in enemy and float(enemy.get("health")) <= 0.0:

@@ -63,7 +63,7 @@ var fight_area: Area3D
 
 var max_health: float
 
-var is_alive := true
+var is_dead := false
 var is_awake := false
 var is_waking := false
 
@@ -171,7 +171,7 @@ func apply_spawn_scale() -> void:
 
 
 func _on_fight_area_body_entered(body: Node3D) -> void:
-	if not is_alive or is_awake or is_waking:
+	if is_dead or is_awake or is_waking:
 		return
 
 	if not is_player(body):
@@ -189,7 +189,7 @@ func is_player(body: Node) -> bool:
 
 
 func start_wake_up() -> void:
-	if not is_alive or is_awake or is_waking:
+	if is_dead or is_awake or is_waking:
 		return
 
 	is_waking = true
@@ -211,7 +211,7 @@ func start_wake_up() -> void:
 		push_warning("Skeleton Bruiser: Spawn animation not found.")
 		await get_tree().create_timer(0.5).timeout
 
-	if not is_alive or not is_instance_valid(visual_model):
+	if is_dead or not is_instance_valid(visual_model):
 		return
 
 	is_waking = false
@@ -226,7 +226,7 @@ func start_wake_up() -> void:
 		if raise_length > 0.0:
 			await get_tree().create_timer(raise_length).timeout
 
-	if not is_alive:
+	if is_dead:
 		return
 
 	raise_shield()
@@ -251,7 +251,7 @@ func wake_up() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not is_alive or not is_awake or is_waking:
+	if is_dead or not is_awake or is_waking:
 		return
 
 	if not is_on_floor():
@@ -412,7 +412,7 @@ func face_player(player: Node3D) -> void:
 
 
 func raise_shield() -> void:
-	if not is_alive or not is_awake:
+	if is_dead or not is_awake:
 		return
 
 	if is_attacking or is_shield_hit or is_flinching:
@@ -427,7 +427,7 @@ func lower_shield() -> void:
 
 
 func play_shield_hit() -> void:
-	if not is_alive:
+	if is_dead:
 		return
 
 	is_shield_hit = true
@@ -445,7 +445,7 @@ func play_shield_hit() -> void:
 
 
 func start_attack() -> void:
-	if not is_alive or is_attacking or not can_attack:
+	if is_dead or is_attacking or not can_attack:
 		return
 
 	is_attacking = true
@@ -512,7 +512,7 @@ func finish_attack() -> void:
 
 	attack_cooldown_timer = attack_cooldown
 
-	if is_alive:
+	if not is_dead:
 		raise_shield()
 
 
@@ -526,7 +526,7 @@ func take_damage(amount: float) -> void:
 	print("BRUISER HIT DETECTED")
 	print("Incoming damage: ", amount)
 
-	if not is_alive or amount <= 0.0:
+	if is_dead or amount <= 0.0:
 		return
 
 	# A frozen Warrior cannot hold his guard up, so freezing him
@@ -561,7 +561,7 @@ func take_damage(amount: float) -> void:
 # Damage over time (burn). Ignores the shield and never staggers him,
 # otherwise every burn tick would stunlock the Warrior.
 func take_dot_damage(amount: float) -> void:
-	if not is_alive or amount <= 0.0:
+	if is_dead or amount <= 0.0:
 		return
 
 	health = maxf(0.0, health - amount)
@@ -572,7 +572,7 @@ func take_dot_damage(amount: float) -> void:
 
 
 func flinch() -> void:
-	if not is_alive or is_flinching:
+	if is_dead or is_flinching:
 		return
 
 	is_flinching = true
@@ -653,10 +653,10 @@ func _disable_collision_shapes(node: Node) -> void:
 
 
 func die() -> void:
-	if not is_alive:
+	if is_dead:
 		return
 
-	is_alive = false
+	is_dead = true
 	is_awake = false
 	is_waking = false
 	is_attacking = false

@@ -1,13 +1,13 @@
 extends CharacterBody3D
 
-signal health_changed(current, maximum)
+signal health_changed(current_health, maximum_health)
 signal died(enemy)
 
 # ============================================================
 # STATS
 # ============================================================
 
-@export var health: float = 100.0
+@export var max_health: float = 100.0
 @export var speed: float = 1.2
 @export var stop_distance: float = 0.05
 
@@ -47,7 +47,7 @@ enum MovementState { HOLD, RETREAT, APPROACH }
 
 var movement_state: MovementState = MovementState.HOLD
 
-var current_health: float
+var health: float
 
 var is_dead: bool = false
 var is_attacking: bool = false
@@ -88,7 +88,7 @@ var reload_animation: String = "Rig_Medium_CombatRanged/Ranged_2H_Reload"
 
 func _ready() -> void:
 	randomize()
-	current_health = health
+	health = max_health
 	floor_snap_length = floor_snap_distance
 
 	add_to_group("enemies")
@@ -134,7 +134,7 @@ func _ready() -> void:
 		print("Skeleton Rogue: No local FightArea. Waiting for direct activation.")
 
 	velocity = Vector3.ZERO
-	health_changed.emit(current_health, health)
+	health_changed.emit(health, max_health)
 
 	print("Skeleton Rogue initialized.")
 
@@ -592,13 +592,13 @@ func take_damage(amount: float) -> void:
 	if is_dead or amount <= 0.0:
 		return
 
-	current_health -= amount
-	current_health = maxf(current_health, 0.0)
-	health_changed.emit(current_health, health)
+	health -= amount
+	health = maxf(health, 0.0)
+	health_changed.emit(health, max_health)
 
-	print("Skeleton Rogue health: ", current_health, "/", health)
+	print("Skeleton Rogue health: ", health, "/", max_health)
 
-	if current_health <= 0.0:
+	if health <= 0.0:
 		die()
 		return
 

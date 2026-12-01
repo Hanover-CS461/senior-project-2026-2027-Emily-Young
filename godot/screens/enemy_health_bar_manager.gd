@@ -125,11 +125,10 @@ func get_optional_property(object: Object, property_name: String):
 
 
 func get_enemy_hp(enemy: Object) -> float:
-	if has_property(enemy, "current_health"):
-		return float(enemy.get("current_health"))
+	var value = get_optional_property(enemy, "health")
 
-	if has_property(enemy, "health"):
-		return float(enemy.get("health"))
+	if value != null:
+		return float(value)
 
 	return 0.0
 
@@ -140,17 +139,11 @@ func get_enemy_max_hp(enemy: Object, fallback: float) -> float:
 	if max_value != null:
 		return max(float(max_value), fallback)
 
-	if has_property(enemy, "current_health") and has_property(enemy, "health"):
-		return max(float(enemy.get("health")), fallback)
-
 	return max(fallback, 1.0)
 
 
 func enemy_is_dead(enemy: Object) -> bool:
-	return (
-		get_optional_property(enemy, "is_dead") == true
-		or get_optional_property(enemy, "is_dying") == true
-	)
+	return get_optional_property(enemy, "is_dead") == true
 
 
 # ============================================================
@@ -172,7 +165,7 @@ func scan_for_enemies() -> void:
 			if enemy.is_in_group(boss_group):
 				continue
 
-			if not has_property(enemy, "health") and not has_property(enemy, "current_health"):
+			if not has_property(enemy, "health"):
 				continue
 
 			register_enemy(enemy)

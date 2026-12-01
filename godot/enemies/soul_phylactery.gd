@@ -111,12 +111,10 @@ func pulse() -> void:
 
 
 # ------------------------------------------------------------------ damage API
-func take_damage(amount: Variant = 1.0, _a: Variant = null, _b: Variant = null) -> void:
+func take_damage(amount: float = 1.0) -> void:
 	if _dead:
 		return
-	var dmg := 1.0
-	if typeof(amount) == TYPE_INT or typeof(amount) == TYPE_FLOAT:
-		dmg = float(amount)
+	var dmg := amount
 	if dmg <= 0.0:
 		return
 	health = maxf(0.0, health - dmg)
@@ -126,24 +124,24 @@ func take_damage(amount: Variant = 1.0, _a: Variant = null, _b: Variant = null) 
 		_shatter()
 
 
-func apply_damage(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void:
-	take_damage(a, b, c)
+func apply_damage(amount: float = 1.0) -> void:
+	take_damage(amount)
 
 
-func damage(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void:
-	take_damage(a, b, c)
+func damage(amount: float = 1.0) -> void:
+	take_damage(amount)
 
 
-func hurt(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void:
-	take_damage(a, b, c)
+func hurt(amount: float = 1.0) -> void:
+	take_damage(amount)
 
 
-func hit(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void:
-	take_damage(a, b, c)
+func hit(amount: float = 1.0) -> void:
+	take_damage(amount)
 
 
-func receive_damage(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void:
-	take_damage(a, b, c)
+func receive_damage(amount: float = 1.0) -> void:
+	take_damage(amount)
 
 
 ## Silent removal (used when Veyl wins the race and reassembles).
