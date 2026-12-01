@@ -23,6 +23,7 @@ The `docs/` folder is a Jekyll site deployed to GitHub Pages.
 |---|---|
 | Project home | [hanover-cs461.github.io/senior-project-2026-2027-Emily-Young](https://hanover-cs461.github.io/senior-project-2026-2027-Emily-Young/) |
 | Browser demo (keyboard and mouse only) | [Play Virelune](https://hanover-cs461.github.io/senior-project-2026-2027-Emily-Young/game/) |
+| Latest desktop build | [GitHub Releases](https://github.com/Hanover-CS461/senior-project-2026-2027-Emily-Young/releases) |
 | Game proposal | [docs/proposal/virelune.md](docs/proposal/virelune.md) |
 | Annotated bibliography | [docs/proposal/bibliography.md](docs/proposal/bibliography.md) |
 | Arduino-to-Godot tutorial | [docs/tutorial/index.md](docs/tutorial/index.md) |
@@ -55,10 +56,11 @@ The `docs/` folder is a Jekyll site deployed to GitHub Pages.
 │   ├── enemies/              Skeleton enemies, boss, and victory screen
 │   ├── screens/              The Sealed Sanctum and puzzle interactions
 │   ├── input/                Shared PlayerInput layer
+│   ├── tests/                Headless unit and scene tests
 │   ├── addons/gdserial/      Serial-port GDExtension used to read the Arduinos
 │   └── models/               Dungeon and environment assets
 ├── docs/                     Jekyll site: proposal, tutorial, slides, web demo
-└── .github/workflows/        GitHub Pages build and deploy workflow
+└── .github/workflows/        CI, Pages deployment, and desktop release workflows
 ```
 
 ## Running the game (no hardware required)
@@ -69,8 +71,34 @@ The `docs/` folder is a Jekyll site deployed to GitHub Pages.
 4. Choose **Play**, open the **Quest Master** board in the lobby, select
    **The Sealed Sanctum**, and choose a difficulty.
 
-The browser demo in `docs/game/` is keyboard-and-mouse only. Serial controllers require
-the desktop build.
+The browser demo in `docs/game/` is rebuilt from source and deployed on every push to
+`main`. It is keyboard-and-mouse only; serial controllers require the desktop build.
+
+## Building and exporting
+
+Install the Godot **4.7** editor and its matching export templates. The project expects
+the 4.7 stable templates because CI builds with `4.7-stable`.
+
+Build the web demo:
+
+```bash
+cd godot
+godot --headless --export-release "Web" ../docs/game/index.html
+```
+
+Build the Windows desktop version:
+
+```bash
+cd godot
+godot --headless --export-release "Windows Desktop" ../build/windows/Virelune.exe
+```
+
+The Windows export includes `gdserial.dll`, which is required for the Arduino
+controllers. Zip the contents of `build/windows/` to distribute it.
+
+CI runs the formatting check, headless tests, a scene smoke test, and the Web export
+before deploying the site. Tagging a commit with `v*` builds and publishes the Windows
+release through `.github/workflows/release.yml`.
 
 ## Keyboard controls
 
@@ -203,8 +231,9 @@ bundle install
 bundle exec jekyll serve
 ```
 
-Jekyll prints the local preview URL. Pushes to `main` automatically build the site and
-deploy it to GitHub Pages through `.github/workflows/deploy.yml`.
+Jekyll prints the local preview URL. Pushes to `main` automatically run the formatting
+and test checks, rebuild the Web export, and deploy the site through
+`.github/workflows/deploy.yml`.
 
 ## Development notes
 
@@ -212,8 +241,21 @@ deploy it to GitHub Pages through `.github/workflows/deploy.yml`.
 - Key autoloads: `ArduinoMage`, `ArduinoKnight`, `PlayerInput`, `GameManager`, and
   `DungeonProgress`.
 - The game uses Godot's **Jolt Physics** and the **Forward+** renderer.
-- There is no automated test suite yet; changes are verified by running the project and
-  playing through the affected area.
+- Run the headless tests with:
+
+  ```bash
+  godot --headless --path godot --import
+  godot --headless --path godot -s res://tests/run_tests.gd
+  ```
+
+- Check GDScript formatting with:
+
+  ```bash
+  python3 -m pip install gdtoolkit==4.5.0
+  gdformat --check godot/
+  ```
+
+  The `gdformatrc` file excludes vendored addons and sets the project line length.
 
 ## Credits
 
