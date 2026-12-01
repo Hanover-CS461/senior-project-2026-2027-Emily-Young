@@ -1,4 +1,3 @@
-
 extends Node
 
 var manager
@@ -19,20 +18,30 @@ var dodge_pressed: bool = false
 
 var interaction_count: int = 0
 
+const SERIAL_MODE_LINE_BUFFERED: int = 1
+
 
 func _ready() -> void:
 	# Continue receiving Arduino data while the game is paused.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
-	manager = GdSerialManager.new()
+	if OS.has_feature("web") or DisplayServer.get_name() == "headless":
+		set_process(false)
+		return
+
+	if not ClassDB.class_exists("GdSerialManager"):
+		set_process(false)
+		return
+
+	manager = ClassDB.instantiate("GdSerialManager")
+
+	if manager == null:
+		set_process(false)
+		return
+
 	manager.data_received.connect(_on_data_received)
 
-	if manager.open(
-		"COM6",
-		9600,
-		1000,
-		GdSerialManager.MODE_LINE_BUFFERED
-	):
+	if manager.open("COM6", 9600, 1000, SERIAL_MODE_LINE_BUFFERED):
 		print("Knight Arduino connected!")
 	else:
 		print("Could not connect to Knight Arduino!")
@@ -53,11 +62,7 @@ func _on_data_received(_port: String, data: PackedByteArray) -> void:
 		if part == "JUMP":
 			jump_pressed = true
 
-		elif (
-			part == "INTERACT"
-			or part == "INTERACT:1"
-			or part == "BUTTON:INTERACT"
-		):
+		elif part == "INTERACT" or part == "INTERACT:1" or part == "BUTTON:INTERACT":
 			interaction_count += 1
 			interact_pressed = true
 
@@ -65,18 +70,14 @@ func _on_data_received(_port: String, data: PackedByteArray) -> void:
 			dodge_pressed = true
 
 		elif part.begins_with("MOVE:"):
-			var move_values: PackedStringArray = (
-				part.trim_prefix("MOVE:").split(",")
-			)
+			var move_values: PackedStringArray = part.trim_prefix("MOVE:").split(",")
 
 			if move_values.size() == 2:
 				move_x = int(move_values[0])
 				move_y = int(move_values[1])
 
 		elif part.begins_with("LOOK:"):
-			var look_values: PackedStringArray = (
-				part.trim_prefix("LOOK:").split(",")
-			)
+			var look_values: PackedStringArray = part.trim_prefix("LOOK:").split(",")
 
 			if look_values.size() == 2:
 				look_x = int(look_values[0])

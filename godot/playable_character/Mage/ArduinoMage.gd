@@ -1,7 +1,6 @@
-
 extends Node3D
 
-var manager: GdSerialManager
+var manager
 
 var joystick_x: float = 0.0
 var joystick_y: float = 0.0
@@ -31,21 +30,30 @@ const RIGHT_CENTER_Y: float = 514.0
 
 const DEAD_ZONE: float = 0.08
 const CHARGE_THRESHOLD: float = 0.95
+const SERIAL_MODE_LINE_BUFFERED: int = 1
 
 
 func _ready() -> void:
 	# Continue receiving Arduino data while the game is paused.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
-	manager = GdSerialManager.new()
+	if OS.has_feature("web") or DisplayServer.get_name() == "headless":
+		set_process(false)
+		return
+
+	if not ClassDB.class_exists("GdSerialManager"):
+		set_process(false)
+		return
+
+	manager = ClassDB.instantiate("GdSerialManager")
+
+	if manager == null:
+		set_process(false)
+		return
+
 	manager.data_received.connect(_on_data_received)
 
-	if manager.open(
-		"COM5",
-		9600,
-		1000,
-		GdSerialManager.MODE_LINE_BUFFERED
-	):
+	if manager.open("COM5", 9600, 1000, SERIAL_MODE_LINE_BUFFERED):
 		print("Arduino Mage connected!")
 	else:
 		print("Could not connect to Mage Arduino!")
@@ -60,6 +68,7 @@ func _process(_delta: float) -> void:
 # INTERACTION
 # --------------------------------------------------
 
+
 func consume_interaction() -> bool:
 	if not interact_pressed:
 		return false
@@ -71,6 +80,7 @@ func consume_interaction() -> bool:
 # --------------------------------------------------
 # MOVEMENT
 # --------------------------------------------------
+
 
 func get_movement() -> Vector2:
 	var movement := Vector2(joystick_x, joystick_y)
@@ -85,6 +95,7 @@ func get_movement() -> Vector2:
 # CAMERA
 # --------------------------------------------------
 
+
 func get_look() -> Vector2:
 	var look := Vector2(camera_x, camera_y)
 
@@ -97,6 +108,7 @@ func get_look() -> Vector2:
 # --------------------------------------------------
 # JOYSTICK NORMALIZATION
 # --------------------------------------------------
+
 
 func normalize_joystick(raw_value: float, center: float) -> float:
 	var value: float = 0.0
@@ -117,6 +129,7 @@ func normalize_joystick(raw_value: float, center: float) -> float:
 # --------------------------------------------------
 # ARDUINO DATA
 # --------------------------------------------------
+
 
 func _on_data_received(_port: String, data: PackedByteArray) -> void:
 	var text := data.get_string_from_utf8().strip_edges()
@@ -188,10 +201,7 @@ func _on_data_received(_port: String, data: PackedByteArray) -> void:
 			if slider < CHARGE_THRESHOLD:
 				slider_was_pulled = true
 
-			if (
-				previous_slider >= CHARGE_THRESHOLD
-				and slider < CHARGE_THRESHOLD
-			):
+			if previous_slider >= CHARGE_THRESHOLD and slider < CHARGE_THRESHOLD:
 				print("Mage started charging!")
 
 			if (
