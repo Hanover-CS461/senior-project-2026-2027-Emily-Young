@@ -150,4 +150,4 @@ max_distance = 4096.0
 
 [node name="QuestMasterUI" type="CanvasLayer" parent="." unique_id=246834110]
 script = ExtResource("16_2cqfq")
-sealed_sanctum_scene = "uid://d05ilvutopy84"
+sealed_sanctum_scene = "uid://c3vbk7ewbilyl"

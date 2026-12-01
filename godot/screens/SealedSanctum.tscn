@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://d05ilvutopy84"]
+[gd_scene format=3 uid="uid://c3vbk7ewbilyl"]
 
 [ext_resource type="Script" uid="uid://bempvqvskvxb7" path="res://main.gd" id="1_gm3jy"]
 [ext_resource type="Script" uid="uid://82l1c27xikiy" path="res://playable_character/Mage/player_1.gd" id="2_88ihb"]
