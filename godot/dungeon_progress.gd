@@ -1,5 +1,6 @@
+
 extends Node
-## Autoload this as "DungeonProgress"  (Project Settings > Globals > Autoload).
+## Autoload this as "DungeonProgress" (Project Settings > Globals > Autoload).
 ##
 ## Holds everything the Quest Master UI needs to know:
 ##   * the dungeon list (one playable: The Sealed Sanctum, two sealed placeholders)
@@ -240,7 +241,7 @@ func record_clear() -> Dictionary:
 	var secs := (Time.get_ticks_msec() - int(_run["start_ms"])) / 1000.0
 	var rec: Dictionary = _clears.get(_key(id, diff), {"clears": 0, "best": 0.0})
 	var first := int(rec["clears"]) == 0
-	var rewards := reward_lines(id, diff)         # built before the clear counts, so the bonus shows
+	var rewards := reward_lines(id, diff)
 	rec["clears"] = int(rec["clears"]) + 1
 	if float(rec["best"]) <= 0.0 or secs < float(rec["best"]):
 		rec["best"] = secs
@@ -259,7 +260,9 @@ func record_clear() -> Dictionary:
 
 static func format_time(secs: float) -> String:
 	var s := int(secs)
-	return "%d:%02d" % [s / 60, s % 60]
+	var minutes: int = floori(float(s) / 60.0)
+	var remaining_seconds: int = s % 60
+	return "%d:%02d" % [minutes, remaining_seconds]
 
 
 # ------------------------------------------------------------------ save / load
