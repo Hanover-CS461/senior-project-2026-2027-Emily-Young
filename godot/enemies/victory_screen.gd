@@ -1,15 +1,8 @@
 
 class_name VictoryScreen
 extends CanvasLayer
-## "Dungeon cleared" screen.
-## Automatically finds the boss in the "boss" group and listens for defeat.
-##
-## Setup:
-## 1. Instance victory_screen.tscn in your level.
-## 2. Set lobby_scene in the Inspector.
-##
-## Manual use:
-## $VictoryScreen.show_screen("Any extra line of text")
+## Dungeon cleared screen.
+## Can be reopened by interacting with Boss_Core after choosing Keep Exploring.
 
 signal lobby_requested
 signal stay_requested
@@ -29,6 +22,12 @@ signal stay_requested
 @export var menu_navigation_dead_zone: float = 0.6
 @export var menu_navigation_delay: float = 0.22
 
+@export_group("Return Portal")
+@export var portal_detection_size: Vector3 = Vector3(4.0, 3.0, 4.0)
+@export var portal_detection_offset: Vector3 = Vector3(0.0, 1.0, 0.0)
+@export var portal_label_height: float = 2.0
+@export var portal_ring_speed: float = 0.8
+
 const COL_DIM := Color(0.02, 0.03, 0.05, 0.86)
 const COL_PANEL := Color(0.045, 0.055, 0.085, 0.96)
 const COL_BRONZE := Color(0.62, 0.42, 0.18)
@@ -37,6 +36,7 @@ const COL_GOLD := Color(1.0, 0.82, 0.4)
 const COL_CYAN := Color(0.4, 0.8, 1.0)
 const COL_TEXT := Color(0.84, 0.9, 0.96)
 const COL_MUTED := Color(0.55, 0.62, 0.7)
+const PORTAL_COLOR := Color(0.55, 0.85, 1.0)
 
 var _root: Control
 var _panel: PanelContainer
@@ -56,6 +56,20 @@ var _resurrections := 0
 
 var _menu_nav_cooldown: float = 0.0
 
+# ============================================================
+# RETURN PORTAL
+# ============================================================
+
+var _portal_active := false
+var _portal_area: Area3D
+var _portal_core: MeshInstance3D
+var _portal_light: OmniLight3D
+var _portal_label: Label3D
+var _portal_rings: Array[Node3D] = []
+
+var _portal_material: BaseMaterial3D
+var _portal_nearby_players: Array[Node3D] = []
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -69,6 +83,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	# The portal remains active after the victory screen closes.
+	if _portal_active:
+		_update_portal(delta)
+
 	if not _showing:
 		return
 
@@ -98,7 +116,7 @@ func _process(delta: float) -> void:
 		_move_selection(int(vertical))
 		_menu_nav_cooldown = menu_navigation_delay
 
-	# Either player can activate the currently highlighted button.
+	# Either player can activate the highlighted button.
 	var mage_interact: bool = PlayerInput.consume_interaction(1)
 	var knight_interact: bool = PlayerInput.consume_interaction(2)
 
@@ -127,9 +145,9 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-# ================================================================
+# ============================================================
 # BOSS CONNECTION
-# ================================================================
+# ============================================================
 
 func _connect_boss() -> void:
 	await get_tree().process_frame
@@ -187,9 +205,9 @@ func _on_boss_defeated() -> void:
 	show_screen()
 
 
-# ================================================================
+# ============================================================
 # PUBLIC API
-# ================================================================
+# ============================================================
 
 func show_screen(extra_text: String = "") -> void:
 	if _showing:
@@ -205,9 +223,11 @@ func show_screen(extra_text: String = "") -> void:
 			(Time.get_ticks_msec() - _fight_start_ms) / 1000.0
 		)
 
+		var elapsed_minutes := floori(float(elapsed_seconds) / 60.0)
+
 		lines.append(
 			"Boss fight time   %d:%02d"
-			% [elapsed_seconds / 60, elapsed_seconds % 60]
+			% [elapsed_minutes, elapsed_seconds % 60]
 		)
 
 		lines.append(
@@ -267,11 +287,11 @@ func hide_screen() -> void:
 	Input.mouse_mode = _prev_mouse_mode
 
 
-# ================================================================
+# ============================================================
 # SHARED MENU NAVIGATION
-# ================================================================
+# ============================================================
 
-func _move_selection(direction: int) -> void:
+func _move_selection(_direction: int) -> void:
 	var focused := get_viewport().gui_get_focus_owner()
 
 	if focused == _btn_lobby:
@@ -291,9 +311,9 @@ func _activate_selection() -> void:
 			_btn_lobby.pressed.emit()
 
 
-# ================================================================
+# ============================================================
 # BUTTONS
-# ================================================================
+# ============================================================
 
 func _on_ready_for_input() -> void:
 	if not is_inside_tree() or not _showing:
@@ -346,12 +366,275 @@ func _on_stay() -> void:
 		return
 
 	stay_requested.emit()
+
+	# Activate the return portal the first time Keep Exploring is selected.
+	if not _portal_active:
+		_activate_return_portal()
+
 	hide_screen()
 
 
-# ================================================================
+# ============================================================
+# RETURN PORTAL SETUP
+# ============================================================
+
+func _activate_return_portal() -> void:
+	if _portal_active:
+		return
+
+	var scene := get_tree().current_scene
+
+	if scene == null:
+		push_warning("VictoryScreen: Cannot find the current scene.")
+		return
+
+	_portal_core = scene.find_child(
+		"Boss_Core",
+		true,
+		false
+	) as MeshInstance3D
+
+	if not is_instance_valid(_portal_core):
+		push_warning(
+			"VictoryScreen: Could not find Boss_Core. "
+			+ "The return portal could not be activated."
+		)
+		return
+
+	_portal_light = scene.find_child(
+		"Boss_Core_Light",
+		true,
+		false
+	) as OmniLight3D
+
+	_portal_rings.clear()
+
+	for ring_name in [
+		"Boss_Ring_Outer",
+		"Boss_Ring_Middle",
+		"Boss_Ring_Inner"
+	]:
+		var ring := scene.find_child(
+			ring_name,
+			true,
+			false
+		) as Node3D
+
+		if is_instance_valid(ring):
+			_portal_rings.append(ring)
+
+	_setup_portal_material()
+	_create_portal_detection()
+	_create_portal_label()
+
+	_portal_active = true
+
+	print("Return portal activated at Boss_Core.")
+
+
+func _setup_portal_material() -> void:
+	if not is_instance_valid(_portal_core):
+		return
+
+	var source := _portal_core.get_active_material(0) as BaseMaterial3D
+
+	if source != null:
+		_portal_material = source.duplicate() as BaseMaterial3D
+		_portal_core.material_override = _portal_material
+
+	if _portal_material != null:
+		_portal_material.emission_enabled = true
+		_portal_material.emission = PORTAL_COLOR
+		_portal_material.emission_energy_multiplier = 3.0
+
+	if is_instance_valid(_portal_light):
+		_portal_light.light_color = PORTAL_COLOR
+		_portal_light.light_energy = 2.5
+
+
+func _create_portal_detection() -> void:
+	if not is_instance_valid(_portal_core):
+		return
+
+	_portal_area = Area3D.new()
+	_portal_area.name = "ReturnPortalDetection"
+	_portal_area.position = portal_detection_offset
+	_portal_area.collision_layer = 0
+	_portal_area.collision_mask = 1
+	_portal_area.monitoring = true
+	_portal_area.monitorable = false
+
+	var collision := CollisionShape3D.new()
+	collision.name = "ReturnPortalShape"
+
+	var shape := BoxShape3D.new()
+	shape.size = portal_detection_size
+	collision.shape = shape
+
+	_portal_area.add_child(collision)
+	_portal_core.add_child(_portal_area)
+
+	_portal_area.body_entered.connect(_on_portal_body_entered)
+	_portal_area.body_exited.connect(_on_portal_body_exited)
+
+
+func _create_portal_label() -> void:
+	if not is_instance_valid(_portal_core):
+		return
+
+	_portal_label = Label3D.new()
+	_portal_label.name = "ReturnPortalLabel"
+	_portal_label.text = "INTERACT TO VIEW VICTORY SCREEN"
+	_portal_label.font_size = 36
+	_portal_label.pixel_size = 0.004
+	_portal_label.outline_size = 10
+	_portal_label.outline_modulate = Color.BLACK
+	_portal_label.modulate = PORTAL_COLOR
+	_portal_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_portal_label.no_depth_test = true
+	_portal_label.position = Vector3(
+		0.0,
+		portal_label_height,
+		0.0
+	)
+	_portal_label.visible = false
+
+	_portal_core.add_child(_portal_label)
+
+
+# ============================================================
+# RETURN PORTAL DETECTION
+# ============================================================
+
+func _on_portal_body_entered(body: Node3D) -> void:
+	if not _is_portal_player(body):
+		return
+
+	if not _portal_nearby_players.has(body):
+		_portal_nearby_players.append(body)
+
+	_update_portal_label_visibility()
+
+
+func _on_portal_body_exited(body: Node3D) -> void:
+	_portal_nearby_players.erase(body)
+	_update_portal_label_visibility()
+
+
+func _is_portal_player(player: Node) -> bool:
+	return (
+		player.is_in_group("player1")
+		or player.is_in_group("player2")
+	)
+
+
+func _update_portal_label_visibility() -> void:
+	if not is_instance_valid(_portal_label):
+		return
+
+	var someone_nearby := false
+
+	for player in _portal_nearby_players:
+		if is_instance_valid(player):
+			someone_nearby = true
+			break
+
+	_portal_label.visible = someone_nearby
+
+
+func _update_portal(delta: float) -> void:
+	if not is_instance_valid(_portal_area):
+		return
+
+	# Refresh the nearby list in case a player was removed unexpectedly.
+	_portal_nearby_players.clear()
+
+	for body in _portal_area.get_overlapping_bodies():
+		if body is Node3D and _is_portal_player(body):
+			_portal_nearby_players.append(body)
+
+	_update_portal_label_visibility()
+
+	# Keep the core glowing even while the boss's death sequence finishes.
+	if _portal_material != null:
+		_portal_material.emission_enabled = true
+		_portal_material.emission = PORTAL_COLOR
+		_portal_material.emission_energy_multiplier = (
+			2.8 + 0.35 * sin(Time.get_ticks_msec() / 350.0)
+		)
+
+	if is_instance_valid(_portal_light):
+		_portal_light.light_color = PORTAL_COLOR
+		_portal_light.light_energy = (
+			2.2 + 0.4 * sin(Time.get_ticks_msec() / 350.0)
+		)
+
+	# Keep the rings moving after Veyl is removed.
+	for i in range(_portal_rings.size()):
+		var ring := _portal_rings[i]
+
+		if not is_instance_valid(ring):
+			continue
+
+		var directions := [1.0, -1.3, 1.9]
+
+		ring.rotate_object_local(
+			Vector3.UP,
+			delta * portal_ring_speed * directions[i % 3]
+		)
+
+	# Either player can interact with the core.
+	for player in _portal_nearby_players.duplicate():
+		if not is_instance_valid(player):
+			_portal_nearby_players.erase(player)
+			continue
+
+		if player_interaction_pressed(player):
+			print(
+				player.name,
+				" reopened the Victory Screen."
+			)
+
+			show_screen()
+			return
+
+
+# ============================================================
+# PORTAL INPUT
+# ============================================================
+
+func player_interaction_pressed(player: Node3D) -> bool:
+	var keyboard_pressed := false
+	var arduino: Node = null
+
+	if player.is_in_group("player1"):
+		keyboard_pressed = Input.is_action_just_pressed("mage_interact")
+		arduino = get_node_or_null("/root/ArduinoMage")
+
+	elif player.is_in_group("player2"):
+		keyboard_pressed = Input.is_action_just_pressed("p2_interact")
+		arduino = get_node_or_null("/root/ArduinoKnight")
+
+	if keyboard_pressed:
+		return true
+
+	if is_instance_valid(arduino):
+		if arduino.has_method("consume_interaction"):
+			if arduino.consume_interaction():
+				return true
+		else:
+			var interaction_value = arduino.get("interact_pressed")
+
+			if interaction_value == true:
+				arduino.set("interact_pressed", false)
+				return true
+
+	return false
+
+
+# ============================================================
 # UI CONSTRUCTION
-# ================================================================
+# ============================================================
 
 func _build_ui() -> void:
 	_root = Control.new()
@@ -420,9 +703,9 @@ func _build_ui() -> void:
 	vb.add_child(_btn_stay)
 
 
-# ================================================================
+# ============================================================
 # UI HELPERS
-# ================================================================
+# ============================================================
 
 func _label(text: String, size: int, color: Color) -> Label:
 	var label := Label.new()
@@ -457,7 +740,6 @@ func _make_button(text: String) -> Button:
 
 	button.text = text
 
-	# Both choices use identical dimensions and font sizes.
 	button.custom_minimum_size = Vector2(0, 52)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_ALL
