@@ -56,6 +56,8 @@ var _fire_particles: CPUParticles3D
 var _fire_light: OmniLight3D
 var _frost_particles: CPUParticles3D
 var _ice_block: MeshInstance3D
+var _burn_loop: AudioStreamPlayer3D
+var _chill_loop: AudioStreamPlayer3D
 
 var _bounds_ready: bool = false
 var _size: Vector3 = Vector3(0.8, 1.8, 0.8)
@@ -111,6 +113,20 @@ func _ready() -> void:
 
 	_visual_root = _find_visual_root()
 	_animation_player = _find_animation_player()
+
+	_burn_loop = AudioManager.create_loop_3d(
+		"status/status_burn_loop.ogg", enemy, "BurnLoop", 8.0, 30.0
+	)
+
+	_chill_loop = AudioManager.create_loop_3d(
+		"status/status_chill_loop.ogg", enemy, "ChillLoop", 8.0, 30.0
+	)
+
+	if _burn_loop != null:
+		_burn_loop.volume_db = -13.0
+
+	if _chill_loop != null:
+		_chill_loop.volume_db = -14.0
 
 	if _animation_player != null:
 		_orig_anim_scale = _animation_player.speed_scale
@@ -214,6 +230,16 @@ func _ensure_bounds() -> void:
 # ============================================================
 
 
+func _set_loop_playing(player: AudioStreamPlayer3D, should_play: bool) -> void:
+	if not is_instance_valid(player):
+		return
+
+	if should_play and not player.playing:
+		player.play()
+	elif not should_play and player.playing:
+		player.stop()
+
+
 func is_burning() -> bool:
 	return burn_time > 0.0
 
@@ -303,6 +329,9 @@ func _freeze() -> void:
 	# Stops the enemy's AI, movement and attack timers completely.
 	enemy.set_physics_process(false)
 
+	if is_instance_valid(enemy) and enemy.is_inside_tree():
+		AudioManager.play_sfx_3d("status/status_freeze_crack.wav", enemy.global_position, 0.0, -6.0)
+
 
 func _thaw() -> void:
 	freeze_time = 0.0
@@ -312,6 +341,11 @@ func _thaw() -> void:
 
 		if is_instance_valid(enemy):
 			enemy.set_physics_process(true)
+
+			if enemy.is_inside_tree():
+				AudioManager.play_sfx_3d(
+					"status/status_frozen_shatter.wav", enemy.global_position, 0.0, -7.0
+				)
 
 		_shatter_block()
 
@@ -332,6 +366,9 @@ func _on_enemy_died(_who: Variant = null) -> void:
 func _clear_all() -> void:
 	burn_time = 0.0
 	slow_time = 0.0
+
+	_set_loop_playing(_burn_loop, false)
+	_set_loop_playing(_chill_loop, false)
 
 	if _frozen_applied:
 		_thaw()
@@ -437,6 +474,9 @@ func _apply_visuals() -> void:
 	if not is_instance_valid(_visual_root):
 		return
 
+	_set_loop_playing(_burn_loop, burn_time > 0.0)
+	_set_loop_playing(_chill_loop, slow_time > 0.0 or freeze_time > 0.0)
+
 	_ensure_bounds()
 	_ensure_fx_root()
 	_apply_overlay()
@@ -450,6 +490,9 @@ func _apply_visuals() -> void:
 
 
 func _clear_visuals() -> void:
+	_set_loop_playing(_burn_loop, false)
+	_set_loop_playing(_chill_loop, false)
+
 	for mesh_instance in _tinted:
 		if is_instance_valid(mesh_instance):
 			mesh_instance.material_overlay = null

@@ -30,6 +30,7 @@ var health: int = 100
 # 1.0 = normal damage
 # 1.25 = 25% increased spell damage
 var spell_damage_multiplier: float = 1.0
+var _footstep_timer: float = 0.0
 
 var arduino: Variant = null
 
@@ -96,6 +97,7 @@ func _cycle_spell(direction: int) -> void:
 	selected_spell = posmod(selected_spell + direction, spells.size())
 
 	arduino.set("selected_spell", selected_spell)
+	AudioManager.play_sfx("mage/mage_spell_switch.wav", 0.04, -8.0)
 
 	print("Mage selected spell: ", spells[selected_spell])
 
@@ -202,6 +204,7 @@ func _physics_process(delta: float) -> void:
 
 	_update_movement(direction, should_run)
 	move_and_slide()
+	_update_footsteps(delta, direction, should_run)
 	_update_landing(direction, should_run)
 
 
@@ -285,6 +288,7 @@ func _update_jump() -> void:
 		is_casting_spell = false
 		velocity.y = JUMP_VELOCITY
 		is_jumping = true
+		AudioManager.play_sfx_3d("mage/mage_jump.wav", global_position, 0.05, -8.0)
 		play_animation("Rig_Medium_MovementBasic/Jump_Start")
 
 
@@ -329,11 +333,32 @@ func _update_movement(direction: Vector3, should_run: bool) -> void:
 				play_animation("Rig_Medium_General/Idle_A")
 
 
+func _update_footsteps(delta: float, direction: Vector3, should_run: bool) -> void:
+	if direction.length() <= 0.0 or not is_on_floor() or is_dead:
+		return
+
+	_footstep_timer -= delta
+
+	if _footstep_timer > 0.0:
+		return
+
+	_footstep_timer = 0.28 if should_run else 0.42
+
+	var steps: Array[String] = [
+		"mage/mage_footstep_1.wav",
+		"mage/mage_footstep_2.wav",
+		"mage/mage_footstep_3.wav",
+	]
+
+	AudioManager.play_sfx_3d(steps.pick_random(), global_position, 0.08, -14.0)
+
+
 func _update_landing(direction: Vector3, should_run: bool) -> void:
 	if is_jumping and is_on_floor():
 		is_jumping = false
 		is_landing = true
 		is_casting_spell = false
+		AudioManager.play_sfx_3d("mage/mage_land.wav", global_position, 0.05, -8.0)
 		play_animation("Rig_Medium_MovementBasic/Jump_Land")
 
 	if is_landing:
@@ -371,6 +396,9 @@ func take_damage(amount: int) -> void:
 
 	update_health_bar()
 
+	if health > 0:
+		AudioManager.play_sfx_3d("mage/mage_hurt.wav", global_position, 0.08, -7.0)
+
 	print("Player 1 health: ", health, "/", max_health)
 
 	if health <= 0:
@@ -390,6 +418,7 @@ func take_damage(amount: int) -> void:
 		animation_player.play("Rig_Medium_General/Death_B")
 		current_animation = "Rig_Medium_General/Death_B"
 
+		AudioManager.play_sfx_3d("mage/mage_death.wav", global_position, 0.0, -4.0)
 		print("Player 1 defeated! Waiting for revival.")
 
 		_notify_game_manager_of_death()
@@ -452,4 +481,5 @@ func revive(spawn_position: Vector3) -> void:
 
 	update_health_bar()
 
+	AudioManager.play_sfx("mage/mage_revive.wav", 0.0, -4.0)
 	print("Player 1 revived with ", health, "/", max_health, " health!")

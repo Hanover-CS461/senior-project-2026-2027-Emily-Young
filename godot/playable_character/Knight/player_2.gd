@@ -44,6 +44,8 @@ var is_dead: bool = false
 # Health
 var max_health: int = 100
 var health: int = 100
+var _footstep_timer: float = 0.0
+var _shield_loop: AudioStreamPlayer3D
 
 var attack_damage: int = 35
 var attack_cooldown: float = 1.0
@@ -84,6 +86,13 @@ func _ready() -> void:
 
 	play_animation(IDLE_ANIMATION)
 	update_health_bar()
+
+	_shield_loop = AudioManager.create_loop_3d(
+		"knight/knight_shield_hold_loop.ogg", self, "ShieldHoldLoop", 8.0, 30.0
+	)
+
+	if _shield_loop != null:
+		_shield_loop.volume_db = -12.0
 
 	print("Knight: Waiting for the dungeon and Ice Shrine.")
 
@@ -366,6 +375,7 @@ func start_lever_pull() -> void:
 	is_pulling_lever = true
 	velocity = Vector3.ZERO
 	lever_current_angle = 0.0
+	AudioManager.play_sfx_3d("knight/knight_lever_pull.wav", global_position, 0.04, -5.0)
 
 	is_jumping = false
 	is_landing = false
@@ -530,6 +540,7 @@ func _physics_process(delta: float) -> void:
 	_update_jump()
 	_update_movement(direction)
 	move_and_slide()
+	_update_footsteps(delta, direction)
 	_update_landing(direction)
 
 
@@ -633,6 +644,11 @@ func _update_shield_state() -> bool:
 			is_shielding = true
 			shield_starting = true
 			is_blocking_hit = false
+			AudioManager.play_sfx_3d("knight/knight_shield_raise.wav", global_position, 0.04, -7.0)
+
+			if is_instance_valid(_shield_loop):
+				_shield_loop.play()
+
 			play_animation(SHIELD_BLOCK_ANIMATION)
 
 		elif is_blocking_hit:
@@ -660,6 +676,9 @@ func _update_shield_state() -> bool:
 			is_shielding = false
 			shield_starting = false
 			is_blocking_hit = false
+
+			if is_instance_valid(_shield_loop):
+				_shield_loop.stop()
 
 	if is_blocking_hit:
 		if animation_player.current_animation != SHIELD_HIT_ANIMATION:
@@ -727,7 +746,10 @@ func _update_attack(shield_held: bool) -> bool:
 				hit_enemy = true
 				break
 
-		if not hit_enemy:
+		if hit_enemy:
+			AudioManager.play_sfx_3d("knight/knight_hit_enemy.wav", global_position, 0.06, -5.0)
+		else:
+			AudioManager.play_sfx_3d("knight/knight_miss.wav", global_position, 0.08, -9.0)
 			print("Knight missed!")
 
 		is_attacking = false
@@ -780,6 +802,7 @@ func _update_jump() -> void:
 	if jump_requested and is_on_floor() and not is_landing and not is_shielding and not is_hit:
 		velocity.y = JUMP_VELOCITY
 		is_jumping = true
+		AudioManager.play_sfx_3d("knight/knight_jump.wav", global_position, 0.05, -8.0)
 		play_animation("Rig_Medium_MovementBasic/Jump_Start")
 
 
@@ -815,10 +838,31 @@ func _update_movement(direction: Vector3) -> void:
 			play_animation(IDLE_ANIMATION)
 
 
+func _update_footsteps(delta: float, direction: Vector3) -> void:
+	if direction.length() <= 0.0 or not is_on_floor() or is_dead:
+		return
+
+	_footstep_timer -= delta
+
+	if _footstep_timer > 0.0:
+		return
+
+	_footstep_timer = 0.28 if is_sprinting() else 0.42
+
+	var steps: Array[String] = [
+		"knight/knight_footstep_1.wav",
+		"knight/knight_footstep_2.wav",
+		"knight/knight_footstep_3.wav",
+	]
+
+	AudioManager.play_sfx_3d(steps.pick_random(), global_position, 0.08, -14.0)
+
+
 func _update_landing(direction: Vector3) -> void:
 	if is_jumping and is_on_floor():
 		is_jumping = false
 		is_landing = true
+		AudioManager.play_sfx_3d("knight/knight_land.wav", global_position, 0.05, -8.0)
 		play_animation("Rig_Medium_MovementBasic/Jump_Land")
 
 	if is_landing:
@@ -839,6 +883,7 @@ func _update_landing(direction: Vector3) -> void:
 
 func start_dodge() -> void:
 	is_dodging = true
+	AudioManager.play_sfx_3d("knight/knight_dodge.wav", global_position, 0.05, -7.0)
 	dodge_timer = DODGE_DURATION
 	dodge_cooldown_timer = DODGE_COOLDOWN
 
@@ -919,6 +964,7 @@ func stop_fire_gear_mode() -> void:
 
 func attack() -> void:
 	is_attacking = true
+	AudioManager.play_sfx_3d("knight/knight_attack_swing.wav", global_position, 0.06, -7.0)
 
 	if is_shielding:
 		play_animation(SHIELD_ATTACK_ANIMATION)
@@ -931,6 +977,7 @@ func take_damage(amount: int) -> void:
 		return
 
 	if is_shielding:
+		AudioManager.play_sfx_3d("knight/knight_shield_block.wav", global_position, 0.04, -4.0)
 		is_blocking_hit = true
 		is_hit = false
 		is_attacking = false
@@ -947,6 +994,9 @@ func take_damage(amount: int) -> void:
 
 	health = maxi(0, health - amount)
 	update_health_bar()
+
+	if health > 0:
+		AudioManager.play_sfx_3d("knight/knight_hurt.wav", global_position, 0.08, -7.0)
 
 	print("Knight health: ", health, "/", max_health)
 
@@ -981,6 +1031,7 @@ func take_damage(amount: int) -> void:
 		else:
 			push_warning("Knight: Death animation not found.")
 
+		AudioManager.play_sfx_3d("knight/knight_death.wav", global_position, 0.0, -4.0)
 		print("Player 2 defeated! Waiting for revival.")
 
 		_notify_game_manager_of_death()
@@ -1048,4 +1099,5 @@ func revive(spawn_position: Vector3) -> void:
 
 	update_health_bar()
 
+	AudioManager.play_sfx("knight/knight_revive.wav", 0.0, -4.0)
 	print("Player 2 revived with ", health, "/", max_health, " health!")

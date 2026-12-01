@@ -15,6 +15,7 @@ var has_initialized_slider: bool = false
 
 var keyboard_was_aiming: bool = false
 var keyboard_aim_distance: float = 0.0
+var _charge_loop: AudioStreamPlayer
 
 @onready var circle: Node3D = $Circle
 @onready var aim_line: Node3D = $AimLine
@@ -30,6 +31,13 @@ func _ready() -> void:
 
 	if aim_line == null:
 		push_error("Mage aiming: AimLine node not found.")
+
+	_charge_loop = AudioManager.create_loop_2d(
+		"mage/mage_cast_charge_loop.ogg", self, "CastChargeLoop"
+	)
+
+	if _charge_loop != null:
+		_charge_loop.volume_db = -10.0
 
 
 func _get_mage() -> Node:
@@ -50,6 +58,9 @@ func _cancel_spellcasting() -> void:
 	is_charging = false
 	visible = false
 
+	if is_instance_valid(_charge_loop):
+		_charge_loop.stop()
+
 	var mage := _get_mage()
 
 	if is_instance_valid(mage):
@@ -65,6 +76,9 @@ func _start_spellcasting() -> void:
 	if _mage_is_dead():
 		return
 
+	if is_instance_valid(_charge_loop) and not _charge_loop.playing:
+		_charge_loop.play()
+
 	var mage := _get_mage()
 
 	if is_instance_valid(mage) and mage.has_method("play_spellcasting_animation"):
@@ -72,6 +86,9 @@ func _start_spellcasting() -> void:
 
 
 func _finish_spellcasting() -> void:
+	if is_instance_valid(_charge_loop):
+		_charge_loop.stop()
+
 	var mage := _get_mage()
 
 	if is_instance_valid(mage) and mage.has_method("finish_spellcasting"):
@@ -262,6 +279,16 @@ func cast_spell() -> void:
 	var spell_name: String = str(spells[selected_spell])
 
 	projectile.call("set_spell", spell_name)
+
+	match spell_name:
+		"Fireball":
+			AudioManager.play_sfx("mage/mage_fireball_cast.wav", 0.0, -5.0)
+		"Ice":
+			AudioManager.play_sfx("mage/mage_ice_cast.wav", 0.0, -5.0)
+		"Heal":
+			AudioManager.play_sfx("mage/mage_heal_cast.wav", 0.0, -5.0)
+
+	AudioManager.play_sfx("mage/mage_spell_release.wav", 0.0, -8.0)
 
 	print(
 		"Mage cast: ",

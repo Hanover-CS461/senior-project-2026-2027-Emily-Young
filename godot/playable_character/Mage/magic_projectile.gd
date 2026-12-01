@@ -259,6 +259,8 @@ func _land(primary: Node) -> void:
 
 
 func _land_fire(primary: Node) -> void:
+	AudioManager.play_sfx_3d("mage/mage_fireball_impact.wav", global_position, 0.0, -2.0)
+
 	for enemy in _collect_targets(primary):
 		var impact: float = (
 			fire_impact_damage * damage_multiplier * StatusEffects.get_damage_multiplier(enemy)
@@ -275,6 +277,8 @@ func _land_fire(primary: Node) -> void:
 
 
 func _land_ice(primary: Node) -> void:
+	AudioManager.play_sfx_3d("mage/mage_ice_impact.wav", global_position, 0.03, -3.0)
+
 	for enemy in _collect_targets(primary):
 		var impact: float = (
 			ice_impact_damage * damage_multiplier * StatusEffects.get_damage_multiplier(enemy)

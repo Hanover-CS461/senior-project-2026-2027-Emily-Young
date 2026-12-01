@@ -185,6 +185,8 @@ func _animate() -> void:
 func _finish() -> void:
 	_active = false
 
+	AudioManager.play_sfx_3d("mage/mage_heal_zone_expiry.wav", global_position, 0.0, -5.0)
+
 	if is_instance_valid(_motes):
 		_motes.emitting = false
 
@@ -226,6 +228,7 @@ func _heal(player: Node3D) -> void:
 	if player.has_method("update_health_bar"):
 		player.call("update_health_bar")
 
+	AudioManager.play_sfx_3d("mage/mage_heal_zone_tick.wav", player.global_position, 0.08, -9.0)
 	_spawn_heal_number(player.global_position + Vector3.UP * 1.1, healed)
 
 
