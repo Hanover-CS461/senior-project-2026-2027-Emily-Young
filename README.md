@@ -248,6 +248,9 @@ and test checks, rebuild the Web export, and deploy the site through
   godot --headless --path godot -s res://tests/run_tests.gd
   ```
 
+  The suite covers core logic, scene startup, player damage/death/revive, enemy
+  damage/death, puzzle progression, boss damage, spell effects, and health-bar tracking.
+
 - Check GDScript formatting with:
 
   ```bash
