@@ -108,6 +108,7 @@ func _process(delta: float) -> void:
 ## A shockwave moment - the boss script calls this when the crystal pulses.
 func pulse() -> void:
 	_flash = 1.0
+	AudioManager.play_sfx_3d("boss/boss_phylactery_pulse.wav", global_position, 0.0, -8.0)
 
 
 # ------------------------------------------------------------------ damage API
@@ -119,6 +120,7 @@ func take_damage(amount: float = 1.0) -> void:
 		return
 	health = maxf(0.0, health - dmg)
 	_flash = 1.0
+	AudioManager.play_sfx_3d("boss/boss_phylactery_damage.wav", global_position, 0.08, -8.0)
 	damaged.emit(health, max_health)
 	if health <= 0.0:
 		_shatter()
@@ -154,6 +156,7 @@ func fizzle() -> void:
 
 func _shatter() -> void:
 	_dead = true
+	AudioManager.play_sfx_3d("boss/boss_phylactery_shatter.wav", global_position, 0.0, -2.0)
 	destroyed.emit()
 	_fade_out(0.45, 2.2)
 

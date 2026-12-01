@@ -21,6 +21,8 @@ func _physics_process(delta):
 
 
 func _on_body_entered(body):
+	AudioManager.play_sfx_3d("boss/boss_bolt_impact.wav", global_position, 0.1, -7.0)
+
 	if body.is_in_group("player1") or body.is_in_group("player2"):
 		if not body.is_dead and body.has_method("take_damage"):
 			body.take_damage(damage)

@@ -828,6 +828,11 @@ func begin_fight() -> void:
 		return
 
 	_state = State.INTRO
+
+	AudioManager.play_music("music/music_boss_phase1.ogg")
+	AudioManager.play_ambience("ambience/amb_boss_room.ogg")
+	AudioManager.play_sfx("boss/boss_entrance_roar.wav", 0.0, -2.0)
+
 	_create_bar()
 
 	_bar.show_bar()
@@ -924,6 +929,8 @@ func _attack_volley(token: int) -> void:
 	if _nearest_player() == null:
 		return
 
+	AudioManager.play_sfx_3d("boss/boss_cast_telegraph.wav", global_position, 0.0, -4.0)
+
 	_play_cast()
 	_cast_flash(0.55)
 
@@ -946,6 +953,8 @@ func _attack_volley(token: int) -> void:
 		var count := volley_count + (_phase - 1) + (2 if _aspect_idx() == 1 else 0)
 		var spread := deg_to_rad(volley_spread_deg)
 
+		AudioManager.play_sfx_3d("boss/boss_bolt_cast.wav", origin, 0.05, -6.0)
+
 		for i in range(count):
 			var f := 0.5 if count == 1 else float(i) / float(count - 1)
 			var d := aim.rotated(Vector3.UP, lerpf(-spread, spread, f)).normalized()
@@ -962,6 +971,8 @@ func _attack_volley(token: int) -> void:
 
 
 func _attack_nova(token: int) -> void:
+	AudioManager.play_sfx_3d("boss/boss_nova_cast.wav", global_position, 0.0, -4.0)
+
 	_play_cast()
 	_cast_flash(0.8)
 
@@ -972,6 +983,8 @@ func _attack_nova(token: int) -> void:
 
 	var n := nova_bolts + (_phase - 1) * 2
 	var rings := 2 if _aspect_idx() == 2 else 1
+
+	AudioManager.play_sfx_3d("boss/boss_nova_impact.wav", global_position, 0.0, -4.0)
 
 	for r in range(rings):
 		var offset := randf() * TAU + (PI / float(n) if r == 1 else 0.0)
@@ -1000,6 +1013,8 @@ func _attack_nova(token: int) -> void:
 
 
 func _attack_rain(token: int) -> void:
+	AudioManager.play_sfx_3d("boss/boss_rain_telegraph.wav", global_position, 0.0, -4.0)
+
 	_play_cast()
 	_cast_flash(0.6)
 
@@ -1036,6 +1051,8 @@ func _attack_rain(token: int) -> void:
 
 
 func _attack_blink(token: int) -> void:
+	AudioManager.play_sfx_3d("boss/boss_blink.wav", global_position, 0.05, -5.0)
+
 	_blinking = true
 
 	_ground_disc(global_position, 0.8, _color(), 0.5, 0.5, true)
@@ -1066,6 +1083,8 @@ func _attack_blink(token: int) -> void:
 
 func _attack_summon(token: int) -> void:
 	_summon_cd = summon_interval
+
+	AudioManager.play_sfx_3d("boss/boss_summon.wav", global_position, 0.0, -4.0)
 
 	_play_summon()
 	_cast_flash(0.9)
@@ -1107,6 +1126,8 @@ func _rain_strike(pos: Vector3) -> void:
 func _on_rain_land(disc: Node3D, pos: Vector3) -> void:
 	if _state == State.DEAD:
 		return
+
+	AudioManager.play_sfx_3d("boss/boss_rain_impact.wav", pos, 0.12, -6.0)
 
 	for p in _players():
 		var d := Vector2(p.global_position.x - pos.x, p.global_position.z - pos.z).length()
@@ -1232,6 +1253,8 @@ func _break_ward() -> void:
 	ward = 0.0
 	_vulnerable_t = vulnerable_time
 
+	AudioManager.play_sfx_3d("boss/boss_ward_shatter.wav", global_position, 0.0, -2.0)
+
 	_bar.set_vulnerable(true)
 	_bar.banner("WARD SHATTERED", Color(1.0, 0.88, 0.4), 1.6)
 
@@ -1248,6 +1271,9 @@ func _end_vulnerable() -> void:
 func _enter_phase(p: int) -> void:
 	_phase = p
 	_state = State.TRANSITION
+
+	AudioManager.play_music("music/music_boss_phase%d.ogg" % clampi(p, 1, 3))
+	AudioManager.play_sfx("boss/boss_phase_change.wav", 0.0, -3.0)
 
 	_loop_token += 1
 	var t := _loop_token
@@ -1306,6 +1332,8 @@ func _on_health_depleted() -> void:
 
 func _enter_downed() -> void:
 	_state = State.DOWNED
+
+	AudioManager.play_sfx("boss/boss_downed.wav", 0.0, -2.0)
 
 	_reassemble_t = 0.0
 	_pulse_t = 0.0
@@ -1411,6 +1439,8 @@ func _phylactery_pulse() -> void:
 func _resurrect() -> void:
 	_state = State.TRANSITION
 
+	AudioManager.play_sfx("boss/boss_resurrection.wav", 0.0, -2.0)
+
 	_loop_token += 1
 	var t := _loop_token
 
@@ -1426,6 +1456,8 @@ func _resurrect() -> void:
 	health = max_health * frac
 	ward = ward_max
 	_phase = _phase_from_health()
+
+	AudioManager.play_music("music/music_boss_phase%d.ogg" % clampi(_phase, 1, 3))
 
 	if _bone_pile != null and is_instance_valid(_bone_pile):
 		_ground_disc(_bone_pile.global_position, 1.4, _color(), 0.6, 0.6, true)
@@ -1468,6 +1500,8 @@ func _final_death() -> void:
 		return
 
 	_state = State.DEAD
+
+	AudioManager.play_sfx("boss/boss_final_death.wav", 0.0, -1.0)
 
 	_loop_token += 1
 	health = 0.0
