@@ -1,42 +1,36 @@
+
 class_name QuestMasterUI
 extends CanvasLayer
-## The Quest Master's board - five pages:
-##   1 Dialogue  ->  2 Dungeon Board  ->  3 Quest Details  ->  4 Party Confirmation  ->  5 Launch
-## Built entirely in code (same look as the game over / victory screens).
-## Needs the "DungeonProgress" autoload (dungeon_progress.gd).
-##
-## Open it from your lobby:   $QuestMasterUI.open()
-## (or use quest_master_npc.gd, which opens it when a player walks up and interacts)
 
 signal opened
 signal closed
 signal launch_started(dungeon_id: String, difficulty: int)
 
-enum Page { DIALOGUE, BOARD, DETAILS, PARTY, LAUNCH }
-
-@export_file("*.tscn") var sealed_sanctum_scene := ""   ## your dungeon scene (the one we've been building)
+@export_file("*.tscn") var sealed_sanctum_scene := ""
 @export var master_name := "Orrin Vale"
-@export var master_title := "Quest Master"
+@export var master_title := "Keeper of the Forgotten Paths"
 @export var pause_game := true
-@export var countdown_seconds := 3
 @export var min_launch_time := 2.4
-@export_group("Optional ready-up keys")
-## Input Map action names that toggle each player's ready state (leave empty to use the buttons).
-@export var ready_action_p1: StringName = &""
-@export var ready_action_p2: StringName = &""
 
-const STEP_NAMES := ["Dialogue", "Dungeon Board", "Quest Details", "Party", "Launch"]
-const LORE_TEXT := "Beneath Virelune lies the Sealed Sanctum - a vault the old Archivists locked with four pylons: Seal, Fire, Ice and Heal. They meant to keep something in. Mind the Ancient Seal before you force any doors."
-const BOSS_TEXT := "Ossuarch Veyl, the Hollow Magister. He does not stay dead - not unless you shatter the Soul Phylactery he leaves behind. Thin out the dead he summons to break his ward, and strike while he kneels. Every time he falls, he returns in a new aspect."
+@export_group("Controller Navigation")
+@export var menu_navigation_dead_zone: float = 0.6
+@export var menu_navigation_delay: float = 0.22
+
+const DUNGEON_ID := "sealed_sanctum"
+const DIFFICULTY_NORMAL := 0
+
+const LORE_TEXT := "Beneath Virelune lies the Sealed Sanctum, a vault abandoned by the old Archivists. Its ancient seal is weakening. Beyond its doors, something waits."
+
 const TIPS := [
-	"Veyl's Soul Ward feeds on the dead he summons. Kill the adds first.",
-	"A shattered ward leaves him kneeling - spend that window.",
-	"When Veyl falls, smash the Soul Phylactery before the reassembly bar fills.",
-	"Ground circles mean impact in about a second. Keep moving.",
+	"Watch for the Hollow Magister's summoned minions. They strengthen his Soul Ward.",
+	"When the Magister kneels, strike quickly before his ward returns.",
+	"Destroy the Soul Phylactery before the reassembly ritual is complete.",
+	"Keep moving when you see a marked circle on the ground.",
+	"Work together. The Sanctum was not designed to be conquered alone."
 ]
 
-const COL_DIM := Color(0.02, 0.03, 0.05, 0.9)
-const COL_PANEL := Color(0.045, 0.055, 0.085, 0.97)
+const COL_DIM := Color(0.008, 0.012, 0.025, 0.96)
+const COL_PANEL := Color(0.035, 0.045, 0.065, 0.99)
 const COL_BRONZE := Color(0.62, 0.42, 0.18)
 const COL_BRONZE_DIM := Color(0.36, 0.25, 0.12)
 const COL_GOLD := Color(1.0, 0.82, 0.4)
@@ -46,104 +40,144 @@ const COL_MUTED := Color(0.55, 0.62, 0.7)
 const COL_GOOD := Color(0.5, 0.9, 0.6)
 const COL_BAD := Color(1.0, 0.45, 0.35)
 
-# ------------------------------------------------------------------ state
 var _open := false
-var _page := Page.DIALOGUE
-var _prev_mouse := Input.MOUSE_MODE_VISIBLE
-var _sel_dungeon := ""
-var _sel_diff := 0
-var _ready_state := [false, false]
-var _countdown_token := 0
-var _typing := false
-var _pending_choices: Array = []
-var _type_tween: Tween
 var _launching := false
-var _launch_t := 0.0
+var _launch_elapsed := 0.0
 var _launch_path := ""
+var _prev_mouse := Input.MOUSE_MODE_VISIBLE
+var _menu_nav_cooldown := 0.0
+var _load_status_printed := false
 
-# ui nodes
 var _root: Control
-var _frame: PanelContainer
-var _page_holder: Control
-var _pages: Array[Control] = []
-var _stepper: Array[Label] = []
-var _launch_layer: Control
-var _launch_name: Label
-var _launch_diff: Label
-var _launch_tip: Label
-var _launch_bar: ProgressBar
-# dialogue
-var _dlg_name: Label
-var _dlg_text: Label
-var _dlg_choices: VBoxContainer
-# board
-var _board_cards: HBoxContainer
-var _board_msg: Label
-# details
-var _det_title: Label
-var _det_sub: Label
-var _det_story: Label
-var _det_objectives: VBoxContainer
-var _diff_group := ButtonGroup.new()
-var _diff_buttons: Array[Button] = []
-var _diff_blurb: Label
-var _scale_grid: GridContainer
-var _reward_box: VBoxContainer
-var _record_label: Label
-var _btn_accept: Button
-# party
-var _party_title: Label
-var _party_sub: Label
-var _ready_btns: Array[Button] = []
-var _ready_lbls: Array[Label] = []
-var _party_count: Label
+var _main_panel: PanelContainer
+var _loading_layer: Control
+
+var _master_name_label: Label
+var _master_title_label: Label
+var _dungeon_name_label: Label
+var _dungeon_description_label: Label
+var _difficulty_label: Label
+var _party_label: Label
+var _status_label: Label
+
+var _enter_button: Button
+var _close_button: Button
+
+var _loading_name: Label
+var _loading_difficulty: Label
+var _loading_tip: Label
+var _loading_bar: ProgressBar
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 80
+
+	print("QUEST MASTER: UI ready. Node path: ", get_path())
+
 	_build_ui()
+
+	get_viewport().size_changed.connect(_update_layout)
+	_update_layout()
+
 	visible = false
 
 
-# ==================================================================================
-#  OPEN / CLOSE
-# ==================================================================================
+# ============================================================
+# RESPONSIVE LAYOUT
+# ============================================================
+
+func _update_layout() -> void:
+	if _main_panel == null:
+		return
+
+	var viewport_size := get_viewport().get_visible_rect().size
+
+	var panel_width := minf(900.0, viewport_size.x - 48.0)
+	var panel_height := minf(590.0, viewport_size.y - 48.0)
+
+	panel_width = maxf(panel_width, 300.0)
+	panel_height = maxf(panel_height, 300.0)
+
+	_main_panel.set_anchors_preset(Control.PRESET_CENTER)
+
+	_main_panel.offset_left = -panel_width / 2.0
+	_main_panel.offset_right = panel_width / 2.0
+	_main_panel.offset_top = -panel_height / 2.0
+	_main_panel.offset_bottom = panel_height / 2.0
+
+
+# ============================================================
+# OPEN / CLOSE
+# ============================================================
+
 func open() -> void:
 	if _open:
+		print("QUEST MASTER: Already open.")
 		return
-	var dp = _dp()
+
+	print("QUEST MASTER: Open requested.")
+
+	var dp := _dp()
+
 	if dp == null:
-		push_error("QuestMasterUI: add dungeon_progress.gd as an autoload named 'DungeonProgress'.")
+		push_error("QuestMasterUI: DungeonProgress autoload was not found.")
 		return
+
 	if sealed_sanctum_scene != "":
-		dp.set_scene_path("sealed_sanctum", sealed_sanctum_scene)
+		print("QUEST MASTER: Assigning scene: ", sealed_sanctum_scene)
+		dp.set_scene_path(DUNGEON_ID, sealed_sanctum_scene)
+
 	_open = true
+	_launching = false
+
 	_prev_mouse = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
 	if pause_game:
 		get_tree().paused = true
-	_sel_dungeon = ""
-	_ready_state = [false, false]
-	_launch_layer.visible = false
+
 	visible = true
+	_loading_layer.visible = false
+	_main_panel.visible = true
+
+	_status_label.text = ""
+	_status_label.remove_theme_color_override("font_color")
+
+	_enter_button.disabled = false
+	_close_button.disabled = false
+
+	_update_layout()
+
 	_root.modulate.a = 0.0
-	create_tween().tween_property(_root, "modulate:a", 1.0, 0.3)
-	_show_page(Page.DIALOGUE, true)
-	_start_dialogue()
+
+	create_tween().tween_property(
+		_root,
+		"modulate:a",
+		1.0,
+		0.35
+	)
+
+	_menu_nav_cooldown = menu_navigation_delay
+	_enter_button.grab_focus()
+
 	opened.emit()
 
 
 func close() -> void:
-	if not _open:
+	if not _open or _launching:
 		return
+
+	print("QUEST MASTER: Closing UI.")
+
 	_open = false
-	_launching = false
-	_countdown_token += 1
 	visible = false
+
 	if pause_game:
 		get_tree().paused = false
+
 	Input.mouse_mode = _prev_mouse
+
 	closed.emit()
 
 
@@ -155,481 +189,368 @@ func _dp() -> Node:
 	return get_node_or_null("/root/DungeonProgress")
 
 
-# ==================================================================================
-#  PAGE NAVIGATION
-# ==================================================================================
-func _show_page(p: int, instant: bool = false) -> void:
-	_page = p
-	for i in range(_pages.size()):
-		_pages[i].visible = (i == p)
-	var pg := _pages[p]
-	if instant:
-		pg.modulate.a = 1.0
-	else:
-		pg.modulate.a = 0.0
-		create_tween().tween_property(pg, "modulate:a", 1.0, 0.22)
-	match p:
-		Page.BOARD: _refresh_board()
-		Page.DETAILS: _refresh_details()
-		Page.PARTY: _refresh_party()
-	_update_stepper()
-	_focus_page.call_deferred()
-
-
-func _focus_page() -> void:
-	match _page:
-		Page.DIALOGUE:
-			if _dlg_choices.get_child_count() > 0:
-				(_dlg_choices.get_child(0) as Control).grab_focus()
-		Page.BOARD:
-			if _board_cards.get_child_count() > 0:
-				(_board_cards.get_child(0) as Control).grab_focus()
-		Page.DETAILS:
-			_btn_accept.grab_focus()
-		Page.PARTY:
-			_ready_btns[0].grab_focus()
-
-
-func _back() -> void:
-	match _page:
-		Page.DIALOGUE:
-			close()
-		Page.BOARD:
-			_show_page(Page.DIALOGUE)
-			_start_dialogue()
-		Page.DETAILS:
-			_show_page(Page.BOARD)
-		Page.PARTY:
-			_countdown_token += 1
-			_ready_state = [false, false]
-			_show_page(Page.DETAILS)
-
-
-func _update_stepper() -> void:
-	for i in range(_stepper.size()):
-		var c := COL_MUTED
-		if i < _page:
-			c = COL_GOLD.darkened(0.3)
-		elif i == _page:
-			c = COL_CYAN
-		_stepper[i].add_theme_color_override("font_color", c)
-
+# ============================================================
+# KEYBOARD AND CONTROLLER INPUT
+# ============================================================
 
 func _input(event: InputEvent) -> void:
 	if not _open or _launching:
 		return
-	if event.is_action_pressed("ui_cancel"):
-		_back()
+
+	if event.is_action_pressed("ui_cancel") and not event.is_echo():
+		close()
 		get_viewport().set_input_as_handled()
 		return
-	if _page == Page.DIALOGUE and _typing:
-		if event.is_action_pressed("ui_accept") or (event is InputEventMouseButton and event.pressed):
-			_skip_typing()
+
+	if event is InputEventJoypadButton:
+		var button_event := event as InputEventJoypadButton
+
+		if (
+			button_event.pressed
+			and not button_event.echo
+			and button_event.button_index == JOY_BUTTON_START
+		):
+			close()
 			get_viewport().set_input_as_handled()
-		return
-	if _page == Page.PARTY:
-		var actions := [ready_action_p1, ready_action_p2]
-		for i in range(2):
-			var a: StringName = actions[i]
-			if a != &"" and InputMap.has_action(a) and event.is_action_pressed(a):
-				_toggle_ready(i)
-				get_viewport().set_input_as_handled()
-				return
-
-
-# ==================================================================================
-#  PAGE 1 - DIALOGUE
-# ==================================================================================
-func _start_dialogue() -> void:
-	_dlg_name.text = "%s  -  %s" % [master_name, master_title]
-	_say(_greeting(), _base_choices())
-
-
-func _greeting() -> String:
-	var dp = _dp()
-	var best: int = dp.highest_cleared("sealed_sanctum")
-	if best < 0:
-		return "Ah - delvers, at last. The Sealed Sanctum has stirred, and the board has not been this restless in an age. Tell me, what is it you came for?"
-	if best == 0:
-		return "You walked out of the Sanctum alive, and Veyl's bones lie still... for now. Word travels. Will you test yourselves against something harder?"
-	return "Back again, and the Hollow Magister trembles at your names. The board is yours, delvers. What will it be?"
-
-
-func _base_choices() -> Array:
-	return [
-		{"text": "Show me the Dungeon Board", "fn": Callable(self, "_go_board")},
-		{"text": "Tell me about the Sealed Sanctum", "fn": Callable(self, "_ask_lore")},
-		{"text": "Who waits at the bottom?", "fn": Callable(self, "_ask_boss")},
-		{"text": "Not today", "fn": Callable(self, "close")},
-	]
-
-
-func _go_board() -> void:
-	_show_page(Page.BOARD)
-
-
-func _ask_lore() -> void:
-	_say(LORE_TEXT, [
-		{"text": "Show me the Dungeon Board", "fn": Callable(self, "_go_board")},
-		{"text": "Who waits at the bottom?", "fn": Callable(self, "_ask_boss")},
-		{"text": "Let's talk about something else", "fn": Callable(self, "_start_dialogue")},
-	])
-
-
-func _ask_boss() -> void:
-	_say(BOSS_TEXT, [
-		{"text": "Show me the Dungeon Board", "fn": Callable(self, "_go_board")},
-		{"text": "Tell me about the Sanctum", "fn": Callable(self, "_ask_lore")},
-		{"text": "Let's talk about something else", "fn": Callable(self, "_start_dialogue")},
-	])
-
-
-func _say(text: String, choices: Array) -> void:
-	_dlg_text.text = text
-	_dlg_text.visible_ratio = 0.0
-	_clear_children(_dlg_choices)
-	_pending_choices = choices
-	_typing = true
-	if _type_tween and _type_tween.is_valid():
-		_type_tween.kill()
-	_type_tween = create_tween()
-	_type_tween.tween_property(_dlg_text, "visible_ratio", 1.0, maxf(0.5, text.length() * 0.016))
-	_type_tween.tween_callback(_show_choices)
-
-
-func _skip_typing() -> void:
-	if _type_tween and _type_tween.is_valid():
-		_type_tween.kill()
-	_dlg_text.visible_ratio = 1.0
-	_show_choices()
-
-
-func _show_choices() -> void:
-	_typing = false
-	_clear_children(_dlg_choices)
-	for c in _pending_choices:
-		var b := _button(String(c["text"]), "normal")
-		b.pressed.connect(c["fn"])
-		_dlg_choices.add_child(b)
-	if _page == Page.DIALOGUE:
-		_focus_page.call_deferred()
-
-
-# ==================================================================================
-#  PAGE 2 - DUNGEON BOARD
-# ==================================================================================
-func _refresh_board() -> void:
-	var dp = _dp()
-	_clear_children(_board_cards)
-	_board_msg.text = ""
-	for d in dp.get_dungeons():
-		_board_cards.add_child(_make_card(d))
-
-
-func _make_card(d: Dictionary) -> Button:
-	var dp = _dp()
-	var id := String(d["id"])
-	var unlocked: bool = dp.is_dungeon_unlocked(id)
-	var edge := COL_GOLD.darkened(0.2) if unlocked else Color(0.25, 0.27, 0.32)
-	var bg := Color(0.07, 0.08, 0.12) if unlocked else Color(0.05, 0.055, 0.075)
-	var hover_edge := COL_GOLD if unlocked else Color(0.42, 0.44, 0.5)
-
-	var b := Button.new()
-	b.custom_minimum_size = Vector2(270, 320)
-	b.focus_mode = Control.FOCUS_ALL
-	b.add_theme_stylebox_override("normal", _box(bg, edge, 2, 6, 0))
-	b.add_theme_stylebox_override("hover", _box(bg.lightened(0.06), hover_edge, 3, 6, 0))
-	b.add_theme_stylebox_override("focus", _box(bg.lightened(0.06), hover_edge, 3, 6, 0))
-	b.add_theme_stylebox_override("pressed", _box(bg.lightened(0.12), Color.WHITE, 3, 6, 0))
-	b.pressed.connect(_on_card_pressed.bind(id))
-
-	var m := MarginContainer.new()
-	m.set_anchors_preset(Control.PRESET_FULL_RECT)
-	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for side in ["left", "right", "top", "bottom"]:
-		m.add_theme_constant_override("margin_" + side, 16)
-	b.add_child(m)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	m.add_child(v)
-
-	var em := Emblem.new()
-	em.locked = not unlocked
-	em.custom_minimum_size = Vector2(0, 96)
-	em.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(em)
-
-	var nm := _label(String(d["name"]), 22, COL_GOLD if unlocked else COL_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(nm)
-	var sub := _label(String(d["subtitle"]), 14, COL_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(sub)
-
-	var grow := Control.new()
-	grow.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	grow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(grow)
-
-	if unlocked:
-		v.add_child(_pips(id))
-		var top: int = dp.highest_cleared(id)
-		var status := "Not yet cleared"
-		var sc := COL_MUTED
-		if top >= 0:
-			status = "Cleared on %s" % dp.get_difficulties()[top]["name"]
-			sc = dp.get_difficulties()[top]["color"]
-		v.add_child(_label(status, 15, sc, HORIZONTAL_ALIGNMENT_CENTER))
-	else:
-		v.add_child(_label("LOCKED", 16, COL_BAD, HORIZONTAL_ALIGNMENT_CENTER))
-		var why := _label(dp.lock_reason(id), 13, COL_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(why)
-	return b
-
-
-## Three diamonds, one per difficulty - lit when that difficulty has been cleared.
-func _pips(id: String) -> HBoxContainer:
-	var dp = _dp()
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 14)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.custom_minimum_size = Vector2(0, 22)
-	var diffs: Array = dp.get_difficulties()
-	for i in range(diffs.size()):
-		var pip := ColorRect.new()
-		pip.custom_minimum_size = Vector2(14, 14)
-		pip.pivot_offset = Vector2(7, 7)
-		pip.rotation = PI / 4.0
-		pip.color = diffs[i]["color"] if dp.is_cleared(id, i) else Color(0.16, 0.18, 0.24)
-		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(pip)
-	return row
-
-
-func _on_card_pressed(id: String) -> void:
-	var dp = _dp()
-	if not dp.is_dungeon_unlocked(id):
-		_board_msg.text = "Locked - " + String(dp.lock_reason(id))
-		return
-	_sel_dungeon = id
-	_show_page(Page.DETAILS)
-
-
-# ==================================================================================
-#  PAGE 3 - QUEST DETAILS
-# ==================================================================================
-func _refresh_details() -> void:
-	var dp = _dp()
-	var d: Dictionary = dp.get_dungeon(_sel_dungeon)
-	_det_title.text = String(d["name"])
-	_det_sub.text = String(d["subtitle"])
-	_det_story.text = String(d["story"])
-	_clear_children(_det_objectives)
-	for o in d["objectives"]:
-		var l := _label("•  " + String(o), 16, COL_TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_det_objectives.add_child(l)
-	# default to the first difficulty you haven't cleared (or the top one if you've cleared all)
-	_sel_diff = 0
-	var diffs: Array = dp.get_difficulties()
-	for i in range(diffs.size()):
-		if dp.is_difficulty_unlocked(_sel_dungeon, i):
-			_sel_diff = i
-			if not dp.is_cleared(_sel_dungeon, i):
-				break
-	_refresh_diff_buttons()
-	_refresh_diff_panel()
-
-
-func _refresh_diff_buttons() -> void:
-	var dp = _dp()
-	var diffs: Array = dp.get_difficulties()
-	for i in range(diffs.size()):
-		var b := _diff_buttons[i]
-		var unlocked: bool = dp.is_difficulty_unlocked(_sel_dungeon, i)
-		var cleared: bool = dp.is_cleared(_sel_dungeon, i)
-		var status := "LOCKED"
-		var col := Color(0.4, 0.42, 0.48)
-		if unlocked:
-			status = "CLEARED" if cleared else "NOT CLEARED"
-			col = COL_GOOD if cleared else COL_TEXT
-		b.text = "%s\n%s" % [diffs[i]["name"], status]
-		b.disabled = not unlocked
-		b.tooltip_text = "" if unlocked else String(dp.difficulty_lock_reason(i))
-		b.add_theme_color_override("font_color", col)
-		b.add_theme_color_override("font_disabled_color", col)
-		b.set_pressed_no_signal(i == _sel_diff)
-
-
-func _on_diff_pressed(i: int) -> void:
-	_sel_diff = i
-	_refresh_diff_panel()
-
-
-func _refresh_diff_panel() -> void:
-	var dp = _dp()
-	var df: Dictionary = dp.get_difficulties()[_sel_diff]
-	var col: Color = df["color"]
-	for i in range(_diff_buttons.size()):
-		_diff_buttons[i].set_pressed_no_signal(i == _sel_diff)
-	_diff_blurb.text = String(df["blurb"])
-	_diff_blurb.add_theme_color_override("font_color", col.lerp(Color.WHITE, 0.25))
-
-	_clear_children(_scale_grid)
-	_grid_row("Enemy health", _fmt_mult(df["enemy_health"]), float(df["enemy_health"]) > 1.0)
-	_grid_row("Enemy damage", _fmt_mult(df["enemy_damage"]), float(df["enemy_damage"]) > 1.0)
-	_grid_row("Boss health", _fmt_mult(df["boss_health"]), float(df["boss_health"]) > 1.0)
-	var extra_lives := int(df["boss_resurrections"])
-	_grid_row("Boss resurrections", "+%d" % extra_lives if extra_lives > 0 else "-", extra_lives > 0)
-	_grid_row("Rewards", _fmt_mult(df["reward"]), false, true)
-
-	_clear_children(_reward_box)
-	for line in dp.reward_lines(_sel_dungeon, _sel_diff):
-		var bonus := String(line).begins_with("First clear")
-		_reward_box.add_child(_label(("★ " if false else "•  ") + String(line), 16, COL_GOLD if bonus else COL_TEXT, HORIZONTAL_ALIGNMENT_LEFT))
-
-	var n: int = dp.clears(_sel_dungeon, _sel_diff)
-	if n > 0:
-		_record_label.text = "Best time %s   -   Cleared %d time%s" % [dp.format_time(dp.best_time(_sel_dungeon, _sel_diff)), n, "" if n == 1 else "s"]
-		_record_label.add_theme_color_override("font_color", COL_GOOD)
-	else:
-		_record_label.text = "Not yet cleared on %s" % df["name"]
-		_record_label.add_theme_color_override("font_color", COL_MUTED)
-	_btn_accept.text = "Accept Quest  (%s)" % df["name"]
-
-
-func _grid_row(label: String, value: String, harsh: bool, good: bool = false) -> void:
-	var l := _label(label, 16, COL_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scale_grid.add_child(l)
-	var c := COL_TEXT
-	if harsh:
-		c = COL_BAD
-	elif good:
-		c = COL_GOLD
-	_scale_grid.add_child(_label(value, 16, c, HORIZONTAL_ALIGNMENT_RIGHT))
-
-
-func _fmt_mult(v: Variant) -> String:
-	var f := float(v)
-	return "x%.2f" % f if absf(f - roundf(f)) > 0.001 else "x%d" % int(f)
-
-
-# ==================================================================================
-#  PAGE 4 - PARTY CONFIRMATION
-# ==================================================================================
-func _refresh_party() -> void:
-	var dp = _dp()
-	var d: Dictionary = dp.get_dungeon(_sel_dungeon)
-	var df: Dictionary = dp.get_difficulties()[_sel_diff]
-	_party_title.text = String(d["name"])
-	_party_sub.text = "%s difficulty" % df["name"]
-	_party_sub.add_theme_color_override("font_color", df["color"])
-	_ready_state = [false, false]
-	_party_count.text = ""
-	_update_ready_visuals()
-
-
-func _toggle_ready(i: int) -> void:
-	if _launching:
-		return
-	_ready_state[i] = not _ready_state[i]
-	_update_ready_visuals()
-	_countdown_token += 1
-	if _ready_state[0] and _ready_state[1]:
-		_run_countdown(_countdown_token)
-	else:
-		_party_count.text = "Waiting for both players to ready up..." if (_ready_state[0] or _ready_state[1]) else ""
-
-
-func _update_ready_visuals() -> void:
-	for i in range(2):
-		var r: bool = _ready_state[i]
-		_ready_lbls[i].text = "READY" if r else "WAITING"
-		_ready_lbls[i].add_theme_color_override("font_color", COL_GOOD if r else COL_MUTED)
-		_ready_btns[i].text = "Cancel Ready" if r else "Ready Up"
-
-
-func _run_countdown(token: int) -> void:
-	for n in range(countdown_seconds, 0, -1):
-		_party_count.text = "Descending in %d..." % n
-		await get_tree().create_timer(1.0, true).timeout       # true = keeps running while paused
-		if token != _countdown_token or not _open:
 			return
-	_begin_launch()
 
+	var direction := 0
 
-# ==================================================================================
-#  PAGE 5 - DUNGEON LAUNCH
-# ==================================================================================
-func _scene_for(id: String) -> String:
-	var dp = _dp()
-	if id == "sealed_sanctum" and sealed_sanctum_scene != "":
-		return sealed_sanctum_scene
-	return String(dp.get_scene_path(id))
+	if event.is_action_pressed("ui_up") and not event.is_echo():
+		direction = -1
+	elif event.is_action_pressed("ui_down") and not event.is_echo():
+		direction = 1
 
+	if direction != 0:
+		if _menu_nav_cooldown <= 0.0:
+			_move_selection(direction)
+			_menu_nav_cooldown = menu_navigation_delay
 
-func _begin_launch() -> void:
-	var dp = _dp()
-	var path := _scene_for(_sel_dungeon)
-	if path == "" or not ResourceLoader.exists(path):
-		_party_count.text = "Dungeon scene not set - assign it on the QuestMasterUI node."
-		_ready_state = [false, false]
-		_update_ready_visuals()
-		return
-	_page = Page.LAUNCH
-	_update_stepper()
-	_launching = true
-	_launch_t = 0.0
-	_launch_path = path
-	var d: Dictionary = dp.get_dungeon(_sel_dungeon)
-	var df: Dictionary = dp.get_difficulties()[_sel_diff]
-	_launch_name.text = String(d["name"])
-	_launch_diff.text = "%s difficulty" % df["name"]
-	_launch_diff.add_theme_color_override("font_color", df["color"])
-	_launch_tip.text = String(TIPS.pick_random())
-	_launch_bar.value = 0.0
-	dp.begin_run(_sel_dungeon, _sel_diff)
-	launch_started.emit(_sel_dungeon, _sel_diff)
-	_launch_layer.visible = true
-	_launch_layer.modulate.a = 0.0
-	create_tween().tween_property(_launch_layer, "modulate:a", 1.0, 0.7)
-	ResourceLoader.load_threaded_request(path)
+		get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
-	if not _launching:
+	if not _open:
 		return
-	_launch_t += delta
+
+	if _launching:
+		_process_loading(delta)
+		return
+
+	_menu_nav_cooldown = maxf(
+		0.0,
+		_menu_nav_cooldown - delta
+	)
+
+	var mage_move: Vector2 = PlayerInput.get_move(1)
+	var knight_move: Vector2 = PlayerInput.get_move(2)
+
+	var vertical := 0.0
+
+	if (
+		mage_move.y < -menu_navigation_dead_zone
+		or knight_move.y < -menu_navigation_dead_zone
+	):
+		vertical = -1.0
+	elif (
+		mage_move.y > menu_navigation_dead_zone
+		or knight_move.y > menu_navigation_dead_zone
+	):
+		vertical = 1.0
+
+	if vertical != 0.0 and _menu_nav_cooldown <= 0.0:
+		_move_selection(int(vertical))
+		_menu_nav_cooldown = menu_navigation_delay
+
+	var mage_interact: bool = PlayerInput.consume_interaction(1)
+	var knight_interact: bool = PlayerInput.consume_interaction(2)
+
+	if mage_interact or knight_interact:
+		_activate_selection()
+
+
+func _move_selection(direction: int) -> void:
+	var controls: Array[Control] = []
+
+	_collect_focusable_controls(_main_panel, controls)
+
+	if controls.is_empty():
+		return
+
+	var focused := get_viewport().gui_get_focus_owner()
+	var current_index := controls.find(focused)
+
+	var next_index := 0
+
+	if current_index == -1:
+		next_index = 0
+	else:
+		next_index = posmod(
+			current_index + direction,
+			controls.size()
+		)
+
+	controls[next_index].grab_focus()
+
+
+func _collect_focusable_controls(
+	node: Node,
+	output: Array[Control]
+) -> void:
+	for child in node.get_children():
+		if child is Control:
+			var control := child as Control
+
+			if (
+				control is Button
+				and control.is_visible_in_tree()
+				and control.focus_mode != Control.FOCUS_NONE
+				and not (control as Button).disabled
+			):
+				output.append(control)
+
+		_collect_focusable_controls(child, output)
+
+
+func _activate_selection() -> void:
+	var focused := get_viewport().gui_get_focus_owner()
+
+	if focused is Button:
+		var button := focused as Button
+
+		if button.is_visible_in_tree() and not button.disabled:
+			button.pressed.emit()
+
+
+# ============================================================
+# DUNGEON LAUNCH
+# ============================================================
+
+func _get_dungeon_path() -> String:
+	var dp := _dp()
+
+	if dp == null:
+		return ""
+
+	if sealed_sanctum_scene != "":
+		return sealed_sanctum_scene
+
+	return String(dp.get_scene_path(DUNGEON_ID))
+
+
+func _on_enter_pressed() -> void:
+	print("QUEST MASTER: ENTER BUTTON PRESSED.")
+	_begin_launch()
+
+
+func _begin_launch() -> void:
+	print("QUEST MASTER: BEGIN LAUNCH CALLED.")
+
+	if _launching:
+		return
+
+	var dp := _dp()
+
+	if dp == null:
+		_status_label.text = "Dungeon progression system unavailable."
+		push_error("QUEST MASTER: DungeonProgress autoload is missing.")
+		return
+
+	var path := _get_dungeon_path()
+
+	print("QUEST MASTER: Attempting to load: ", path)
+	print("QUEST MASTER: Exported scene setting: ", sealed_sanctum_scene)
+
+	if path.is_empty():
+		_status_label.text = "The Sealed Sanctum scene has not been assigned."
+		push_error("QUEST MASTER: Dungeon scene path is empty.")
+		return
+
+	if not ResourceLoader.exists(path):
+		_status_label.text = "Dungeon scene could not be found."
+		push_error("QUEST MASTER: Invalid dungeon scene path: " + path)
+		return
+
+	print("QUEST MASTER: Resource exists. Starting threaded load.")
+
+	_enter_button.disabled = true
+	_close_button.disabled = true
+
+	_status_label.text = ""
+
+	_launch_path = path
+	_launch_elapsed = 0.0
+	_launching = true
+	_load_status_printed = false
+
+	_loading_name.text = "THE SEALED SANCTUM"
+	_loading_difficulty.text = "NORMAL DIFFICULTY"
+	_loading_tip.text = TIPS.pick_random()
+	_loading_bar.value = 0.0
+
+	_main_panel.visible = false
+	_loading_layer.visible = true
+	_loading_layer.modulate.a = 0.0
+
+	create_tween().tween_property(
+		_loading_layer,
+		"modulate:a",
+		1.0,
+		0.6
+	)
+
+	launch_started.emit(DUNGEON_ID, DIFFICULTY_NORMAL)
+
+	var request_error := ResourceLoader.load_threaded_request(path)
+
+	print(
+		"QUEST MASTER: Threaded load request result: ",
+		error_string(request_error)
+	)
+
+	if request_error != OK:
+		_launch_failed(
+			"Could not begin loading the dungeon: "
+			+ error_string(request_error)
+		)
+
+
+func _process_loading(delta: float) -> void:
+	_launch_elapsed += delta
+
 	var progress: Array = []
-	var status := ResourceLoader.load_threaded_get_status(_launch_path, progress)
-	var real := float(progress[0]) if progress.size() > 0 else 0.0
-	_launch_bar.value = minf(maxf(real, 0.05), _launch_t / min_launch_time)
-	if status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		_launching = false
-		_launch_layer.visible = false
-		_party_count.text = "Failed to load the dungeon scene."
-		_page = Page.PARTY
-		_update_stepper()
-		_ready_state = [false, false]
-		_update_ready_visuals()
+
+	var status := ResourceLoader.load_threaded_get_status(
+		_launch_path,
+		progress
+	)
+
+	var real_progress := 0.0
+
+	if not progress.is_empty():
+		real_progress = float(progress[0])
+
+	var minimum_progress := 1.0
+
+	if min_launch_time > 0.0:
+		minimum_progress = minf(
+			_launch_elapsed / min_launch_time,
+			1.0
+		)
+
+	_loading_bar.value = minf(
+		real_progress,
+		minimum_progress
+	)
+
+	if not _load_status_printed:
+		print(
+			"QUEST MASTER: Loading status: ",
+			status,
+			" | Path: ",
+			_launch_path
+		)
+		_load_status_printed = true
+
+	if status == ResourceLoader.THREAD_LOAD_FAILED:
+		_launch_failed("The dungeon failed to load.")
 		return
-	if status == ResourceLoader.THREAD_LOAD_LOADED and _launch_t >= min_launch_time:
-		_launching = false
-		var packed := ResourceLoader.load_threaded_get(_launch_path) as PackedScene
-		_open = false
-		if pause_game:
-			get_tree().paused = false
-		Input.mouse_mode = _prev_mouse
-		get_tree().change_scene_to_packed(packed)
+
+	if status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		_launch_failed("The dungeon scene is invalid.")
+		return
+
+	if status == ResourceLoader.THREAD_LOAD_LOADED:
+		print("QUEST MASTER: Dungeon resource finished loading.")
+
+		if _launch_elapsed >= min_launch_time:
+			_finish_launch()
 
 
-# ==================================================================================
-#  UI CONSTRUCTION
-# ==================================================================================
+func _finish_launch() -> void:
+	print("QUEST MASTER: FINISH LAUNCH CALLED.")
+	print("QUEST MASTER: Final scene path: ", _launch_path)
+
+	var packed := ResourceLoader.load_threaded_get(
+		_launch_path
+	) as PackedScene
+
+	if packed == null:
+		_launch_failed("The dungeon scene could not be opened.")
+		push_error("QUEST MASTER: Loaded resource was not a PackedScene.")
+		return
+
+	print("QUEST MASTER: Loaded scene resource: ", packed.resource_path)
+
+	print(
+		"QUEST MASTER: Current scene before transition: ",
+		get_tree().current_scene.scene_file_path
+		if get_tree().current_scene != null
+		else "NO CURRENT SCENE"
+	)
+
+	var dp := _dp()
+
+	if dp == null:
+		_launch_failed("Dungeon progression system unavailable.")
+		return
+
+	print("QUEST MASTER: Starting run. Dungeon: ", DUNGEON_ID)
+
+	dp.begin_run(DUNGEON_ID, DIFFICULTY_NORMAL)
+
+	_launching = false
+	_open = false
+
+	if pause_game:
+		get_tree().paused = false
+
+	Input.mouse_mode = _prev_mouse
+	visible = false
+
+	print("QUEST MASTER: Requesting scene change to: ", packed.resource_path)
+
+	var change_error := get_tree().change_scene_to_packed(packed)
+
+	print(
+		"QUEST MASTER: Scene change result: ",
+		error_string(change_error)
+	)
+
+	if change_error != OK:
+		push_error(
+			"QuestMasterUI: Could not change scenes: "
+			+ error_string(change_error)
+		)
+	else:
+		print("QUEST MASTER: Scene change accepted by Godot.")
+
+
+func _launch_failed(message: String) -> void:
+	print("QUEST MASTER: LAUNCH FAILED: ", message)
+
+	_launching = false
+
+	_loading_layer.visible = false
+	_main_panel.visible = true
+
+	_enter_button.disabled = false
+	_close_button.disabled = false
+
+	_status_label.text = message
+	_status_label.add_theme_color_override(
+		"font_color",
+		COL_BAD
+	)
+
+	_loading_bar.value = 0.0
+	_enter_button.grab_focus()
+
+
+# ============================================================
+# UI CONSTRUCTION
+# ============================================================
+
 func _build_ui() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -641,412 +562,1075 @@ func _build_ui() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.add_child(dim)
 
-	_frame = PanelContainer.new()
-	_frame.anchor_left = 0.07
-	_frame.anchor_right = 0.93
-	_frame.anchor_top = 0.06
-	_frame.anchor_bottom = 0.94
-	_frame.offset_left = 0
-	_frame.offset_right = 0
-	_frame.offset_top = 0
-	_frame.offset_bottom = 0
-	_frame.add_theme_stylebox_override("panel", _box(COL_PANEL, COL_BRONZE, 3, 8, 26))
-	_root.add_child(_frame)
+	_main_panel = PanelContainer.new()
+	_main_panel.set_anchors_preset(Control.PRESET_CENTER)
+
+	_main_panel.add_theme_stylebox_override(
+		"panel",
+		_box(COL_PANEL, COL_BRONZE, 3, 12, 22)
+	)
+
+	_root.add_child(_main_panel)
 
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 10)
-	_frame.add_child(outer)
+	_main_panel.add_child(outer)
 
-	# stepper
-	var step_row := HBoxContainer.new()
-	step_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	step_row.add_theme_constant_override("separation", 10)
-	outer.add_child(step_row)
-	for i in range(STEP_NAMES.size()):
-		if i > 0:
-			step_row.add_child(_label("-", 15, COL_BRONZE_DIM, HORIZONTAL_ALIGNMENT_CENTER))
-		var l := _label("%d  %s" % [i + 1, STEP_NAMES[i]], 15, COL_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-		step_row.add_child(l)
-		_stepper.append(l)
+	outer.add_child(
+		_label(
+			"✦  THE KEEPER'S SANCTUM  ✦",
+			13,
+			COL_BRONZE,
+			HORIZONTAL_ALIGNMENT_CENTER
+		)
+	)
+
+	_master_name_label = _label(
+		master_name.to_upper(),
+		25,
+		COL_GOLD,
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+	outer.add_child(_master_name_label)
+
+	_master_title_label = _label(
+		master_title,
+		14,
+		COL_MUTED,
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+	outer.add_child(_master_title_label)
+
 	outer.add_child(_divider())
 
-	_page_holder = Control.new()
-	_page_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	outer.add_child(_page_holder)
-	_pages = [_build_dialogue(), _build_board(), _build_details(), _build_party(), _new_page()]
-	for p in _pages:
-		_page_holder.add_child(p)
+	var content := HBoxContainer.new()
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 22)
+	outer.add_child(content)
 
-	outer.add_child(_divider())
-	outer.add_child(_label("Arrows / Stick: Navigate     Enter / A: Select     Esc / B: Back", 13, COL_MUTED, HORIZONTAL_ALIGNMENT_CENTER))
+	var portrait_frame := PanelContainer.new()
+	portrait_frame.custom_minimum_size = Vector2(190, 280)
 
-	_build_launch_layer()
+	portrait_frame.add_theme_stylebox_override(
+		"panel",
+		_box(Color(0.018, 0.025, 0.04), COL_BRONZE, 2, 8, 5)
+	)
 
+	content.add_child(portrait_frame)
 
-func _new_page() -> Control:
-	var c := Control.new()
-	c.set_anchors_preset(Control.PRESET_FULL_RECT)
-	c.visible = false
-	return c
-
-
-# ---- page 1
-func _build_dialogue() -> Control:
-	var page := _new_page()
-	var hb := HBoxContainer.new()
-	hb.set_anchors_preset(Control.PRESET_FULL_RECT)
-	hb.add_theme_constant_override("separation", 30)
-	page.add_child(hb)
-
-	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", _box(Color(0.03, 0.04, 0.07), COL_BRONZE, 2, 6, 6))
-	hb.add_child(frame)
-	var portrait := Portrait.new()
-	portrait.custom_minimum_size = Vector2(230, 300)
-	frame.add_child(portrait)
+	var portrait := QuestMasterPortrait.new()
+	portrait.custom_minimum_size = Vector2(175, 260)
+	portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	portrait_frame.add_child(portrait)
 
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 12)
-	hb.add_child(right)
-	_dlg_name = _label("", 26, COL_GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-	right.add_child(_dlg_name)
+	content.add_child(right)
+
+	right.add_child(
+		_label(
+			"AN AUDIENCE WITH THE KEEPER",
+			13,
+			COL_BRONZE,
+			HORIZONTAL_ALIGNMENT_LEFT
+		)
+	)
+
+	_dungeon_name_label = _label(
+		"THE SEALED SANCTUM",
+		29,
+		COL_GOLD,
+		HORIZONTAL_ALIGNMENT_LEFT
+	)
+	_dungeon_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right.add_child(_dungeon_name_label)
+
+	right.add_child(
+		_label(
+			"────────────────────────",
+			13,
+			COL_BRONZE_DIM,
+			HORIZONTAL_ALIGNMENT_LEFT
+		)
+	)
+
+	_dungeon_description_label = _label(
+		LORE_TEXT,
+		16,
+		COL_TEXT,
+		HORIZONTAL_ALIGNMENT_LEFT
+	)
+	_dungeon_description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dungeon_description_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(_dungeon_description_label)
+
 	right.add_child(_divider())
-	_dlg_text = _label("", 21, COL_TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	_dlg_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_dlg_text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_dlg_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(_dlg_text)
-	_dlg_choices = VBoxContainer.new()
-	_dlg_choices.add_theme_constant_override("separation", 8)
-	right.add_child(_dlg_choices)
-	return page
+
+	_difficulty_label = _label(
+		"✦  SELECTED DIFFICULTY: NORMAL",
+		16,
+		COL_GOOD,
+		HORIZONTAL_ALIGNMENT_LEFT
+	)
+	right.add_child(_difficulty_label)
+
+	_party_label = _label(
+		"Two adventurers. One forgotten sanctuary.",
+		14,
+		COL_MUTED,
+		HORIZONTAL_ALIGNMENT_LEFT
+	)
+	right.add_child(_party_label)
+
+	outer.add_child(_divider())
+
+	_status_label = _label(
+		"",
+		13,
+		COL_BAD,
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	outer.add_child(_status_label)
+
+	_enter_button = _button("ENTER THE DUNGEON", true)
+	_enter_button.custom_minimum_size = Vector2(0, 52)
+	_enter_button.add_theme_font_size_override("font_size", 20)
+	_enter_button.pressed.connect(_on_enter_pressed)
+	outer.add_child(_enter_button)
+
+	_close_button = _button("RETURN TO THE LOBBY", false)
+	_close_button.custom_minimum_size = Vector2(0, 38)
+	_close_button.pressed.connect(close)
+	outer.add_child(_close_button)
+
+	_build_loading_screen()
 
 
-# ---- page 2
-func _build_board() -> Control:
-	var page := _new_page()
-	var vb := VBoxContainer.new()
-	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vb.add_theme_constant_override("separation", 10)
-	page.add_child(vb)
-	vb.add_child(_label("DUNGEON BOARD", 30, COL_GOLD, HORIZONTAL_ALIGNMENT_CENTER))
-	vb.add_child(_label("Choose a dungeon. Sealed doors open as your legend grows.", 16, COL_MUTED, HORIZONTAL_ALIGNMENT_CENTER))
-	_board_cards = HBoxContainer.new()
-	_board_cards.alignment = BoxContainer.ALIGNMENT_CENTER
-	_board_cards.add_theme_constant_override("separation", 24)
-	_board_cards.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_child(_board_cards)
-	_board_msg = _label("", 16, COL_CYAN, HORIZONTAL_ALIGNMENT_CENTER)
-	vb.add_child(_board_msg)
-	var back := _button("Back", "ghost")
-	back.custom_minimum_size = Vector2(180, 44)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	back.pressed.connect(_back)
-	vb.add_child(back)
-	return page
+func _build_loading_screen() -> void:
+	_loading_layer = Control.new()
+	_loading_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_loading_layer.visible = false
+	_root.add_child(_loading_layer)
 
+	var background := ColorRect.new()
+	background.color = Color(0.008, 0.012, 0.025, 1.0)
+	background.set_anchors_preset(Control.PRESET_FULL_RECT)
+	background.mouse_filter = Control.MOUSE_FILTER_STOP
+	_loading_layer.add_child(background)
 
-# ---- page 3
-func _build_details() -> Control:
-	var page := _new_page()
-	var vb := VBoxContainer.new()
-	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vb.add_theme_constant_override("separation", 8)
-	page.add_child(vb)
-	_det_title = _label("", 32, COL_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	vb.add_child(_det_title)
-	_det_sub = _label("", 16, COL_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	vb.add_child(_det_sub)
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	vb.add_child(scroll)
-	var cols := HBoxContainer.new()
-	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cols.add_theme_constant_override("separation", 40)
-	scroll.add_child(cols)
-
-	# left: story + objectives
-	var left := VBoxContainer.new()
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.add_theme_constant_override("separation", 8)
-	cols.add_child(left)
-	left.add_child(_section("THE TALE"))
-	_det_story = _label("", 17, COL_TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	_det_story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	left.add_child(_det_story)
-	var sp := Control.new()
-	sp.custom_minimum_size = Vector2(0, 8)
-	left.add_child(sp)
-	left.add_child(_section("OBJECTIVES"))
-	_det_objectives = VBoxContainer.new()
-	_det_objectives.add_theme_constant_override("separation", 5)
-	left.add_child(_det_objectives)
-
-	# right: difficulty, scaling, rewards
-	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 8)
-	cols.add_child(right)
-	right.add_child(_section("DIFFICULTY"))
-	var drow := HBoxContainer.new()
-	drow.add_theme_constant_override("separation", 8)
-	right.add_child(drow)
-	var diffs: Array = _dp().get_difficulties() if _dp() else []
-	for i in range(3):
-		var b := _button("", "normal")
-		b.toggle_mode = true
-		b.button_group = _diff_group
-		b.custom_minimum_size = Vector2(0, 60)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(_on_diff_pressed.bind(i))
-		drow.add_child(b)
-		_diff_buttons.append(b)
-	_diff_blurb = _label("", 15, COL_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
-	_diff_blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	right.add_child(_diff_blurb)
-	right.add_child(_section("SCALING"))
-	_scale_grid = GridContainer.new()
-	_scale_grid.columns = 2
-	_scale_grid.add_theme_constant_override("h_separation", 20)
-	_scale_grid.add_theme_constant_override("v_separation", 4)
-	right.add_child(_scale_grid)
-	right.add_child(_section("REWARDS"))
-	_reward_box = VBoxContainer.new()
-	_reward_box.add_theme_constant_override("separation", 3)
-	right.add_child(_reward_box)
-	_record_label = _label("", 15, COL_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
-	right.add_child(_record_label)
-
-	# bottom buttons
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	vb.add_child(row)
-	var back := _button("Back", "ghost")
-	back.custom_minimum_size = Vector2(180, 52)
-	back.pressed.connect(_back)
-	row.add_child(back)
-	var grow := Control.new()
-	grow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(grow)
-	_btn_accept = _button("Accept Quest", "primary")
-	_btn_accept.custom_minimum_size = Vector2(320, 52)
-	_btn_accept.pressed.connect(func(): _show_page(Page.PARTY))
-	row.add_child(_btn_accept)
-	return page
-
-
-# ---- page 4
-func _build_party() -> Control:
-	var page := _new_page()
-	var vb := VBoxContainer.new()
-	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vb.add_theme_constant_override("separation", 12)
-	page.add_child(vb)
-	vb.add_child(_label("PARTY CONFIRMATION", 30, COL_GOLD, HORIZONTAL_ALIGNMENT_CENTER))
-	_party_title = _label("", 24, COL_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-	vb.add_child(_party_title)
-	_party_sub = _label("", 18, COL_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	vb.add_child(_party_sub)
-
-	var cards := HBoxContainer.new()
-	cards.alignment = BoxContainer.ALIGNMENT_CENTER
-	cards.add_theme_constant_override("separation", 40)
-	cards.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_child(cards)
-	for i in range(2):
-		var pc := PanelContainer.new()
-		pc.custom_minimum_size = Vector2(300, 0)
-		pc.add_theme_stylebox_override("panel", _box(Color(0.07, 0.08, 0.12), COL_BRONZE_DIM, 2, 6, 20))
-		cards.add_child(pc)
-		var cv := VBoxContainer.new()
-		cv.add_theme_constant_override("separation", 14)
-		cv.alignment = BoxContainer.ALIGNMENT_CENTER
-		pc.add_child(cv)
-		cv.add_child(_label("PLAYER %d" % (i + 1), 24, COL_GOLD, HORIZONTAL_ALIGNMENT_CENTER))
-		var st := _label("WAITING", 34, COL_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-		cv.add_child(st)
-		_ready_lbls.append(st)
-		var b := _button("Ready Up", "primary")
-		b.custom_minimum_size = Vector2(0, 54)
-		b.pressed.connect(_toggle_ready.bind(i))
-		cv.add_child(b)
-		_ready_btns.append(b)
-
-	_party_count = _label("", 22, COL_CYAN, HORIZONTAL_ALIGNMENT_CENTER)
-	vb.add_child(_party_count)
-	var back := _button("Back", "ghost")
-	back.custom_minimum_size = Vector2(180, 44)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	back.pressed.connect(_back)
-	vb.add_child(back)
-	return page
-
-
-# ---- page 5 (full-screen overlay)
-func _build_launch_layer() -> void:
-	_launch_layer = Control.new()
-	_launch_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_launch_layer.visible = false
-	_root.add_child(_launch_layer)
-	var black := ColorRect.new()
-	black.color = Color(0.01, 0.015, 0.025, 1.0)
-	black.set_anchors_preset(Control.PRESET_FULL_RECT)
-	black.mouse_filter = Control.MOUSE_FILTER_STOP
-	_launch_layer.add_child(black)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_launch_layer.add_child(center)
+	_loading_layer.add_child(center)
+
 	var vb := VBoxContainer.new()
-	vb.custom_minimum_size = Vector2(620, 0)
-	vb.add_theme_constant_override("separation", 14)
+	vb.custom_minimum_size = Vector2(550, 0)
+	vb.add_theme_constant_override("separation", 18)
 	center.add_child(vb)
-	vb.add_child(_label("ENTERING", 18, COL_MUTED, HORIZONTAL_ALIGNMENT_CENTER))
-	_launch_name = _label("", 52, COL_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_launch_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vb.add_child(_launch_name)
-	_launch_diff = _label("", 24, COL_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-	vb.add_child(_launch_diff)
+
+	vb.add_child(
+		_label(
+			"✦  THE VEIL OPENS  ✦",
+			16,
+			COL_BRONZE,
+			HORIZONTAL_ALIGNMENT_CENTER
+		)
+	)
+
+	_loading_name = _label(
+		"THE SEALED SANCTUM",
+		36,
+		COL_GOLD,
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+	_loading_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(_loading_name)
+
+	_loading_difficulty = _label(
+		"NORMAL DIFFICULTY",
+		18,
+		COL_GOOD,
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+	vb.add_child(_loading_difficulty)
+
 	vb.add_child(_divider())
-	_launch_tip = _label("", 17, COL_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	_launch_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vb.add_child(_launch_tip)
-	_launch_bar = ProgressBar.new()
-	_launch_bar.show_percentage = false
-	_launch_bar.min_value = 0.0
-	_launch_bar.max_value = 1.0
-	_launch_bar.step = 0.001
-	_launch_bar.custom_minimum_size = Vector2(0, 10)
-	_launch_bar.add_theme_stylebox_override("background", _box(Color(0.04, 0.05, 0.08), COL_BRONZE_DIM, 2, 3, 0))
-	_launch_bar.add_theme_stylebox_override("fill", _box(COL_GOLD, Color(0, 0, 0, 0), 0, 2, 0))
-	vb.add_child(_launch_bar)
+
+	_loading_tip = _label(
+		"",
+		16,
+		COL_TEXT,
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+	_loading_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(_loading_tip)
+
+	_loading_bar = ProgressBar.new()
+	_loading_bar.min_value = 0.0
+	_loading_bar.max_value = 1.0
+	_loading_bar.value = 0.0
+	_loading_bar.show_percentage = false
+	_loading_bar.custom_minimum_size = Vector2(0, 14)
+
+	_loading_bar.add_theme_stylebox_override(
+		"background",
+		_box(Color(0.035, 0.045, 0.07), COL_BRONZE_DIM, 2, 4, 0)
+	)
+
+	_loading_bar.add_theme_stylebox_override(
+		"fill",
+		_box(COL_GOLD, COL_GOLD, 0, 4, 0)
+	)
+
+	vb.add_child(_loading_bar)
+
+	vb.add_child(
+		_label(
+			"PREPARING YOUR DESCENT...",
+			12,
+			COL_MUTED,
+			HORIZONTAL_ALIGNMENT_CENTER
+		)
+	)
 
 
-# ------------------------------------------------------------------ small helpers
-func _label(text: String, size: int, color: Color, align: HorizontalAlignment) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.horizontal_alignment = align
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
+# ============================================================
+# UI HELPERS
+# ============================================================
+
+func _label(
+	text: String,
+	font_size: int,
+	color: Color,
+	alignment: HorizontalAlignment
+) -> Label:
+	var label := Label.new()
+
+	label.text = text
+	label.horizontal_alignment = alignment
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	return label
 
 
-func _section(text: String) -> Label:
-	return _label(text, 15, COL_BRONZE.lightened(0.25), HORIZONTAL_ALIGNMENT_LEFT)
+func _button(text: String, primary: bool) -> Button:
+	var button := Button.new()
+
+	button.text = text
+	button.focus_mode = Control.FOCUS_ALL
+
+	button.add_theme_font_size_override("font_size", 17)
+
+	var bg := Color(0.07, 0.09, 0.13)
+	var hover := Color(0.12, 0.15, 0.20)
+	var border := COL_BRONZE_DIM
+	var font := COL_TEXT
+
+	if primary:
+		bg = Color(0.12, 0.10, 0.065)
+		hover = Color(0.20, 0.16, 0.09)
+		border = COL_GOLD
+		font = COL_GOLD
+
+	button.add_theme_stylebox_override(
+		"normal",
+		_box(bg, border, 2, 6, 8)
+	)
+
+	button.add_theme_stylebox_override(
+		"hover",
+		_box(hover, COL_GOLD, 2, 6, 8)
+	)
+
+	button.add_theme_stylebox_override(
+		"focus",
+		_box(hover, COL_CYAN, 2, 6, 8)
+	)
+
+	button.add_theme_stylebox_override(
+		"pressed",
+		_box(Color(0.08, 0.17, 0.23), Color.WHITE, 2, 6, 8)
+	)
+
+	button.add_theme_color_override("font_color", font)
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+
+	button.mouse_entered.connect(button.grab_focus)
+
+	return button
 
 
 func _divider() -> ColorRect:
-	var d := ColorRect.new()
-	d.color = COL_BRONZE_DIM
-	d.custom_minimum_size = Vector2(0, 2)
-	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return d
+	var divider := ColorRect.new()
+
+	divider.color = COL_BRONZE_DIM
+	divider.custom_minimum_size = Vector2(0, 2)
+	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	return divider
 
 
-func _clear_children(n: Node) -> void:
-	for c in n.get_children():
-		n.remove_child(c)
-		c.queue_free()
+func _box(
+	bg: Color,
+	border: Color,
+	border_width: int,
+	radius: int,
+	margin: int
+) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+
+	style.bg_color = bg
+	style.border_color = border
+
+	style.set_border_width_all(border_width)
+	style.set_corner_radius_all(radius)
+
+	style.content_margin_left = margin
+	style.content_margin_right = margin
+	style.content_margin_top = margin
+	style.content_margin_bottom = margin
+
+	return style
 
 
-func _button(text: String, kind: String) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(0, 46)
-	b.focus_mode = Control.FOCUS_ALL
-	b.add_theme_font_size_override("font_size", 19)
-	var bg := Color(0.07, 0.09, 0.13)
-	var bg_h := Color(0.1, 0.14, 0.2)
-	var edge := COL_BRONZE_DIM
-	var edge_h := COL_CYAN
-	var font := COL_TEXT
-	if kind == "primary":
-		bg = Color(0.09, 0.08, 0.06)
-		bg_h = Color(0.16, 0.13, 0.07)
-		edge = COL_GOLD.darkened(0.2)
-		edge_h = COL_GOLD
-		font = COL_GOLD
-	elif kind == "ghost":
-		bg = Color(0.05, 0.06, 0.09)
-		edge = Color(0.25, 0.22, 0.16)
-		font = COL_MUTED
-	b.add_theme_stylebox_override("normal", _box(bg, edge, 2, 4, 10))
-	b.add_theme_stylebox_override("hover", _box(bg_h, edge_h, 2, 4, 10))
-	b.add_theme_stylebox_override("focus", _box(bg_h, edge_h, 2, 4, 10))
-	b.add_theme_stylebox_override("pressed", _box(Color(0.05, 0.2, 0.3), Color.WHITE, 2, 4, 10))
-	b.add_theme_stylebox_override("disabled", _box(Color(0.05, 0.06, 0.09), Color(0.2, 0.17, 0.12), 2, 4, 10))
-	b.add_theme_color_override("font_color", font)
-	b.add_theme_color_override("font_hover_color", Color.WHITE)
-	b.add_theme_color_override("font_focus_color", Color.WHITE)
-	b.add_theme_color_override("font_pressed_color", Color.WHITE)
-	b.add_theme_color_override("font_disabled_color", Color(0.4, 0.42, 0.48))
-	return b
+# ============================================================
+# DRAWN QUEST MASTER PORTRAIT
+# ============================================================
 
-
-func _box(bg: Color, border: Color, border_w: int, radius: int, margin: int) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.border_color = border
-	s.set_border_width_all(border_w)
-	s.set_corner_radius_all(radius)
-	s.content_margin_left = margin
-	s.content_margin_right = margin
-	s.content_margin_top = margin
-	s.content_margin_bottom = margin
-	return s
-
-
-# ==================================================================================
-#  DRAWN WIDGETS (no art assets needed)
-# ==================================================================================
-class Portrait extends Control:
-	var _t := 0.0
+class QuestMasterPortrait extends Control:
+	var _time := 0.0
 
 	func _process(delta: float) -> void:
-		_t += delta
+		_time += delta
 		queue_redraw()
 
 	func _draw() -> void:
 		var s := size
-		draw_rect(Rect2(Vector2.ZERO, s), Color(0.03, 0.04, 0.07))
-		draw_circle(Vector2(s.x * 0.5, s.y * 0.46), s.x * 0.42, Color(0.1, 0.2, 0.3, 0.25))
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(s.x * 0.12, s.y), Vector2(s.x * 0.3, s.y * 0.55),
-			Vector2(s.x * 0.7, s.y * 0.55), Vector2(s.x * 0.88, s.y)]), Color(0.07, 0.09, 0.14))
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(s.x * 0.27, s.y * 0.64), Vector2(s.x * 0.5, s.y * 0.12),
-			Vector2(s.x * 0.73, s.y * 0.64)]), Color(0.09, 0.11, 0.17))
-		draw_circle(Vector2(s.x * 0.5, s.y * 0.4), s.x * 0.13, Color(0.01, 0.01, 0.02))
-		var glow := 0.65 + 0.35 * sin(_t * 2.0)
-		var eye := Color(1.0, 0.82, 0.4, glow)
-		draw_circle(Vector2(s.x * 0.455, s.y * 0.4), 4.0, eye)
-		draw_circle(Vector2(s.x * 0.545, s.y * 0.4), 4.0, eye)
-		draw_line(Vector2(s.x * 0.5, s.y * 0.62), Vector2(s.x * 0.5, s.y), Color(0.62, 0.42, 0.18), 3.0)
-		draw_line(Vector2(s.x * 0.86, s.y * 0.3), Vector2(s.x * 0.86, s.y * 0.95), Color(0.62, 0.42, 0.18), 4.0)
-		draw_circle(Vector2(s.x * 0.86, s.y * 0.27), 9.0, Color(0.4, 0.8, 1.0, glow))
+		var cx := s.x * 0.5
 
+		var fur_dark := Color(0.19, 0.13, 0.09)
+		var fur := Color(0.34, 0.24, 0.16)
+		var fur_light := Color(0.49, 0.36, 0.24)
+		var fur_highlight := Color(0.63, 0.48, 0.33)
 
-class Emblem extends Control:
-	var locked := false
+		var skin := Color(0.65, 0.47, 0.35)
+		var skin_shadow := Color(0.43, 0.29, 0.23)
 
-	func _draw() -> void:
-		var c := size * 0.5
-		var r := minf(size.x, size.y) * 0.42
-		if locked:
-			var col := Color(0.35, 0.37, 0.42)
-			draw_arc(c, r, 0.0, TAU, 6, col, 3.0)
-			draw_rect(Rect2(c + Vector2(-16, -2), Vector2(32, 26)), col)
-			draw_arc(c + Vector2(0, -2), 11.0, PI, TAU, 14, col, 4.0)
-			draw_circle(c + Vector2(0, 10), 3.5, Color(0.05, 0.055, 0.075))
-		else:
-			var col := Color(1.0, 0.82, 0.4)
-			draw_arc(c, r, 0.0, TAU, 6, col.darkened(0.2), 3.0)
-			draw_arc(c, r * 0.72, 0.0, TAU, 6, col.darkened(0.5), 2.0)
-			draw_colored_polygon(PackedVector2Array([
-				c + Vector2(0, -r * 0.5), c + Vector2(r * 0.5, 0),
-				c + Vector2(0, r * 0.5), c + Vector2(-r * 0.5, 0)]), col)
-			draw_circle(c, r * 0.14, Color(0.07, 0.08, 0.12))
+		var grey_beard := Color(0.56, 0.58, 0.60)
+		var grey_dark := Color(0.34, 0.37, 0.40)
+		var grey_light := Color(0.79, 0.81, 0.82)
+
+		var _leather := Color(0.16, 0.105, 0.075)
+		var _leather_light := Color(0.36, 0.23, 0.13)
+
+		var glow := 0.15 + 0.04 * sin(_time * 1.5)
+
+		# ----------------------------------------------------
+		# BACKGROUND
+		# ----------------------------------------------------
+
+		draw_rect(
+			Rect2(Vector2.ZERO, s),
+			Color(0.018, 0.026, 0.045)
+		)
+
+		draw_circle(
+			Vector2(cx, s.y * 0.43),
+			s.x * 0.44,
+			Color(0.16, 0.25, 0.36, glow + 0.12)
+		)
+
+		draw_arc(
+			Vector2(cx, s.y * 0.42),
+			s.x * 0.43,
+			0.0,
+			TAU,
+			64,
+			Color(0.45, 0.32, 0.17, 0.35),
+			2.0
+		)
+
+		# ----------------------------------------------------
+		# CLOAK AND SHOULDERS
+		# ----------------------------------------------------
+
+		draw_colored_polygon(
+			PackedVector2Array([
+				Vector2(s.x * 0.02, s.y),
+				Vector2(s.x * 0.08, s.y * 0.76),
+				Vector2(s.x * 0.26, s.y * 0.68),
+				Vector2(s.x * 0.74, s.y * 0.68),
+				Vector2(s.x * 0.92, s.y * 0.76),
+				Vector2(s.x * 0.98, s.y)
+			]),
+			Color(0.12, 0.13, 0.15)
+		)
+
+		draw_colored_polygon(
+			PackedVector2Array([
+				Vector2(s.x * 0.08, s.y * 0.84),
+				Vector2(s.x * 0.28, s.y * 0.70),
+				Vector2(s.x * 0.40, s.y * 0.79),
+				Vector2(s.x * 0.29, s.y),
+				Vector2(s.x * 0.04, s.y)
+			]),
+			Color(0.22, 0.20, 0.17)
+		)
+
+		draw_colored_polygon(
+			PackedVector2Array([
+				Vector2(s.x * 0.92, s.y * 0.84),
+				Vector2(s.x * 0.72, s.y * 0.70),
+				Vector2(s.x * 0.60, s.y * 0.79),
+				Vector2(s.x * 0.71, s.y),
+				Vector2(s.x * 0.96, s.y)
+			]),
+			Color(0.22, 0.20, 0.17)
+		)
+
+		# Neck
+		draw_rect(
+			Rect2(
+				s.x * 0.40,
+				s.y * 0.56,
+				s.x * 0.20,
+				s.y * 0.18
+			),
+			skin_shadow
+		)
+
+		# ----------------------------------------------------
+		# BEAR HELMET - EARS AND OUTER SHAPE
+		# ----------------------------------------------------
+
+		# Ears behind the helmet
+		draw_circle(
+			Vector2(s.x * 0.20, s.y * 0.13),
+			s.x * 0.145,
+			fur_dark
+		)
+
+		draw_circle(
+			Vector2(s.x * 0.80, s.y * 0.13),
+			s.x * 0.145,
+			fur_dark
+		)
+
+		draw_circle(
+			Vector2(s.x * 0.20, s.y * 0.13),
+			s.x * 0.087,
+			fur_light
+		)
+
+		draw_circle(
+			Vector2(s.x * 0.80, s.y * 0.13),
+			s.x * 0.087,
+			fur_light
+		)
+
+		draw_circle(
+			Vector2(s.x * 0.20, s.y * 0.13),
+			s.x * 0.045,
+			fur_dark
+		)
+
+		draw_circle(
+			Vector2(s.x * 0.80, s.y * 0.13),
+			s.x * 0.045,
+			fur_dark
+		)
+
+		# Main bear head silhouette
+		draw_colored_polygon(
+			PackedVector2Array([
+				Vector2(s.x * 0.13, s.y * 0.31),
+				Vector2(s.x * 0.16, s.y * 0.16),
+				Vector2(s.x * 0.29, s.y * 0.07),
+				Vector2(s.x * 0.50, s.y * 0.035),
+				Vector2(s.x * 0.71, s.y * 0.07),
+				Vector2(s.x * 0.84, s.y * 0.16),
+				Vector2(s.x * 0.87, s.y * 0.31),
+				Vector2(s.x * 0.78, s.y * 0.40),
+				Vector2(s.x * 0.22, s.y * 0.40)
+			]),
+			fur_dark
+		)
+
+		# Fur face
+		draw_colored_polygon(
+			PackedVector2Array([
+				Vector2(s.x * 0.19, s.y * 0.28),
+				Vector2(s.x * 0.25, s.y * 0.15),
+				Vector2(s.x * 0.39, s.y * 0.10),
+				Vector2(s.x * 0.50, s.y * 0.085),
+				Vector2(s.x * 0.61, s.y * 0.10),
+				Vector2(s.x * 0.75, s.y * 0.15),
+				Vector2(s.x * 0.81, s.y * 0.28),
+				Vector2(s.x * 0.73, s.y * 0.36),
+				Vector2(s.x * 0.27, s.y * 0.36)
+			]),
+			fur
+		)
+
+		# Fur forehead highlights
+		draw_line(
+			Vector2(s.x * 0.31, s.y * 0.16),
+			Vector2(s.x * 0.43, s.y * 0.12),
+			fur_highlight,
+			2.0
+		)
+
+		draw_line(
+			Vector2(s.x * 0.57, s.y * 0.12),
+			Vector2(s.x * 0.69, s.y * 0.16),
+			fur_highlight,
+			2.0
+		)
+
+		# Bear muzzle
+		draw_circle(
+			Vector2(cx, s.y * 0.275),
+			s.x * 0.135,
+			fur_light
+		)
+
+		draw_circle(
+			Vector2(cx, s.y * 0.255),
+			s.x * 0.052,
+			Color(0.055, 0.04, 0.03)
+		)
+
+		# Bear nose highlight
+		draw_circle(
+			Vector2(s.x * 0.485, s.y * 0.245),
+			s.x * 0.012,
+			Color(0.35, 0.29, 0.24)
+		)
+
+		# Bear mouth
+		draw_line(
+			Vector2(cx, s.y * 0.28),
+			Vector2(cx, s.y * 0.315),
+			fur_dark,
+			2.0
+		)
+
+		draw_line(
+			Vector2(s.x * 0.46, s.y * 0.32),
+			Vector2(cx, s.y * 0.33),
+			fur_dark,
+			1.5
+		)
+
+		draw_line(
+			Vector2(cx, s.y * 0.33),
+			Vector2(s.x * 0.54, s.y * 0.32),
+			fur_dark,
+			1.5
+		)
+
+		# Bear's right eye
+		draw_circle(
+			Vector2(s.x * 0.635, s.y * 0.19),
+			5.0,
+			Color(0.035, 0.025, 0.018)
+		)
+
+		draw_circle(
+			Vector2(s.x * 0.635, s.y * 0.19),
+			2.0,
+			Color(0.75, 0.61, 0.39)
+		)
+
+		# Bear's left eye - pale, cloudy, and visibly damaged
+		draw_circle(
+			Vector2(s.x * 0.365, s.y * 0.19),
+			7.0,
+			Color(0.95, 0.95, 0.88)
+		)
+
+		draw_circle(
+			Vector2(s.x * 0.365, s.y * 0.19),
+			4.0,
+			Color(0.82, 0.84, 0.81)
+		)
+
+		# Red scar - crosses directly through the white eyeball
+		draw_line(
+			Vector2(s.x * 0.285, s.y * 0.105),
+			Vector2(s.x * 0.435, s.y * 0.285),
+			Color(0.20, 0.035, 0.035),
+			7.0
+		)
+
+		draw_line(
+			Vector2(s.x * 0.285, s.y * 0.105),
+			Vector2(s.x * 0.435, s.y * 0.285),
+			Color(0.72, 0.12, 0.12),
+			3.5
+		)
+
+		# Small scar branches
+		draw_line(
+			Vector2(s.x * 0.34, s.y * 0.17),
+			Vector2(s.x * 0.29, s.y * 0.18),
+			Color(0.65, 0.10, 0.10),
+			2.0
+		)
+
+		draw_line(
+			Vector2(s.x * 0.39, s.y * 0.235),
+			Vector2(s.x * 0.44, s.y * 0.22),
+			Color(0.65, 0.10, 0.10),
+			2.0
+		)
+
+		# ----------------------------------------------------
+		# HUMAN HEAD - MOSTLY BALD UNDER THE BEAR HELMET
+		# ----------------------------------------------------
+
+		# Face shape
+		draw_circle(
+			Vector2(cx, s.y * 0.485),
+			s.x * 0.205,
+			skin
+		)
+
+		# Bald scalp visible beneath helmet
+		draw_colored_polygon(
+			PackedVector2Array([
+				Vector2(s.x * 0.315, s.y * 0.335),
+				Vector2(s.x * 0.37, s.y * 0.305),
+				Vector2(s.x * 0.50, s.y * 0.30),
+				Vector2(s.x * 0.63, s.y * 0.305),
+				Vector2(s.x * 0.685, s.y * 0.335),
+				Vector2(s.x * 0.66, s.y * 0.405),
+				Vector2(s.x * 0.34, s.y * 0.405)
+			]),
+			skin
+		)
+
+		# Soft forehead shading
+		draw_line(
+			Vector2(s.x * 0.37, s.y * 0.38),
+			Vector2(s.x * 0.63, s.y * 0.38),
+			Color(0.78, 0.60, 0.47, 0.55),
+			2.0
+		)
+
+		# Bald head shine
+		draw_arc(
+			Vector2(cx, s.y * 0.35),
+			s.x * 0.105,
+			PI * 1.12,
+			PI * 1.88,
+			24,
+			Color(0.88, 0.69, 0.54, 0.55),
+			2.0
+		)
+
+		# Human face shadow
+		draw_colored_polygon(
+			PackedVector2Array([
+				Vector2(s.x * 0.31, s.y * 0.48),
+				Vector2(s.x * 0.69, s.y * 0.48),
+				Vector2(s.x * 0.64, s.y * 0.62),
+				Vector2(s.x * 0.50, s.y * 0.67),
+				Vector2(s.x * 0.36, s.y * 0.62)
+			]),
+			Color(0.36, 0.24, 0.20, 0.38)
+		)
+
+		# Grey hair only at the temples
+		draw_colored_polygon(
+			PackedVector2Array([
+				Vector2(s.x * 0.30, s.y * 0.37),
+				Vector2(s.x * 0.25, s.y * 0.43),
+				Vector2(s.x * 0.26, s.y * 0.57),
+				Vector2(s.x * 0.32, s.y * 0.64),
+				Vector2(s.x * 0.36, s.y * 0.53),
+				Vector2(s.x * 0.35, s.y * 0.40)
+			]),
+			grey_beard
+		)
+
+		draw_colored_polygon(
+			PackedVector2Array([
+				Vector2(s.x * 0.70, s.y * 0.37),
+				Vector2(s.x * 0.75, s.y * 0.43),
+				Vector2(s.x * 0.74, s.y * 0.57),
+				Vector2(s.x * 0.68, s.y * 0.64),
+				Vector2(s.x * 0.64, s.y * 0.53),
+				Vector2(s.x * 0.65, s.y * 0.40)
+			]),
+			grey_beard
+		)
+
+		# Temple hair strands
+		for i in range(4):
+			var left_x := s.x * (0.275 + float(i) * 0.018)
+			var right_x := s.x * (0.725 - float(i) * 0.018)
+
+			draw_line(
+				Vector2(left_x, s.y * 0.42),
+				Vector2(left_x + 2.0, s.y * 0.59),
+				grey_light,
+				1.5
+			)
+
+			draw_line(
+				Vector2(right_x, s.y * 0.42),
+				Vector2(right_x - 2.0, s.y * 0.59),
+				grey_light,
+				1.5
+			)
+
+		# ----------------------------------------------------
+		# HUMAN FACE DETAILS
+		# ----------------------------------------------------
+
+		# Heavy eyebrows
+		draw_line(
+			Vector2(s.x * 0.35, s.y * 0.445),
+			Vector2(s.x * 0.46, s.y * 0.43),
+			Color(0.38, 0.34, 0.30),
+			3.5
+		)
+
+		draw_line(
+			Vector2(s.x * 0.54, s.y * 0.43),
+			Vector2(s.x * 0.65, s.y * 0.445),
+			Color(0.38, 0.34, 0.30),
+			3.5
+		)
+
+		# Human eyes
+		draw_line(
+			Vector2(s.x * 0.37, s.y * 0.47),
+			Vector2(s.x * 0.45, s.y * 0.47),
+			Color(0.12, 0.08, 0.06),
+			2.0
+		)
+
+		draw_line(
+			Vector2(s.x * 0.55, s.y * 0.47),
+			Vector2(s.x * 0.63, s.y * 0.47),
+			Color(0.12, 0.08, 0.06),
+			2.0
+		)
+
+		draw_circle(
+			Vector2(s.x * 0.41, s.y * 0.47),
+			2.0,
+			Color(0.08, 0.06, 0.05)
+		)
+
+		draw_circle(
+			Vector2(s.x * 0.59, s.y * 0.47),
+			2.0,
+			Color(0.08, 0.06, 0.05)
+		)
+
+		# Nose
+		draw_line(
+			Vector2(cx, s.y * 0.46),
+			Vector2(cx - 3.0, s.y * 0.535),
+			skin_shadow,
+			2.5
+		)
+
+		draw_line(
+			Vector2(cx - 3.0, s.y * 0.535),
+			Vector2(cx + 3.0, s.y * 0.535),
+			skin_shadow,
+			2.0
+		)
+
+		# ----------------------------------------------------
+		# CONNECTED GREY MUSTACHE AND BEARD
+		# ----------------------------------------------------
+
+		# Main full beard
+		draw_colored_polygon(
+			PackedVector2Array([
+				Vector2(s.x * 0.30, s.y * 0.535),
+				Vector2(s.x * 0.35, s.y * 0.56),
+				Vector2(s.x * 0.42, s.y * 0.585),
+				Vector2(s.x * 0.50, s.y * 0.60),
+				Vector2(s.x * 0.58, s.y * 0.585),
+				Vector2(s.x * 0.65, s.y * 0.56),
+				Vector2(s.x * 0.70, s.y * 0.535),
+				Vector2(s.x * 0.68, s.y * 0.69),
+				Vector2(s.x * 0.62, s.y * 0.79),
+				Vector2(s.x * 0.56, s.y * 0.86),
+				Vector2(s.x * 0.50, s.y * 0.91),
+				Vector2(s.x * 0.44, s.y * 0.86),
+				Vector2(s.x * 0.38, s.y * 0.79),
+				Vector2(s.x * 0.32, s.y * 0.69)
+			]),
+			grey_beard
+		)
+
+		# Darker beard underside
+		draw_colored_polygon(
+			PackedVector2Array([
+				Vector2(s.x * 0.37, s.y * 0.62),
+				Vector2(s.x * 0.63, s.y * 0.62),
+				Vector2(s.x * 0.60, s.y * 0.77),
+				Vector2(s.x * 0.50, s.y * 0.87),
+				Vector2(s.x * 0.40, s.y * 0.77)
+			]),
+			grey_dark
+		)
+
+		# Beard side volume
+		draw_colored_polygon(
+			PackedVector2Array([
+				Vector2(s.x * 0.31, s.y * 0.55),
+				Vector2(s.x * 0.39, s.y * 0.60),
+				Vector2(s.x * 0.41, s.y * 0.73),
+				Vector2(s.x * 0.36, s.y * 0.70)
+			]),
+			Color(0.46, 0.49, 0.52)
+		)
+
+		draw_colored_polygon(
+			PackedVector2Array([
+				Vector2(s.x * 0.69, s.y * 0.55),
+				Vector2(s.x * 0.61, s.y * 0.60),
+				Vector2(s.x * 0.59, s.y * 0.73),
+				Vector2(s.x * 0.64, s.y * 0.70)
+			]),
+			Color(0.46, 0.49, 0.52)
+		)
+
+		# Mustache - two thick connected curls
+		draw_line(
+			Vector2(s.x * 0.50, s.y * 0.565),
+			Vector2(s.x * 0.44, s.y * 0.545),
+			grey_dark,
+			8.0
+		)
+
+		draw_line(
+			Vector2(s.x * 0.44, s.y * 0.545),
+			Vector2(s.x * 0.38, s.y * 0.555),
+			grey_beard,
+			7.0
+		)
+
+		draw_line(
+			Vector2(s.x * 0.50, s.y * 0.565),
+			Vector2(s.x * 0.56, s.y * 0.545),
+			grey_dark,
+			8.0
+		)
+
+		draw_line(
+			Vector2(s.x * 0.56, s.y * 0.545),
+			Vector2(s.x * 0.62, s.y * 0.555),
+			grey_beard,
+			7.0
+		)
+
+		# Mustache highlights
+		draw_line(
+			Vector2(s.x * 0.40, s.y * 0.548),
+			Vector2(s.x * 0.46, s.y * 0.558),
+			grey_light,
+			1.5
+		)
+
+		draw_line(
+			Vector2(s.x * 0.60, s.y * 0.548),
+			Vector2(s.x * 0.54, s.y * 0.558),
+			grey_light,
+			1.5
+		)
+
+		# Individual beard strands
+		for i in range(9):
+			var x := s.x * (0.34 + float(i) * 0.04)
+
+			draw_line(
+				Vector2(x, s.y * 0.62),
+				Vector2(
+					x + sin(float(i) * 0.8) * 3.0,
+					s.y * (0.77 + float(i % 3) * 0.025)
+				),
+				grey_light if i % 2 == 0 else grey_beard,
+				1.5
+			)
+
+		# ----------------------------------------------------
+		# BEER MUG - HELD BESIDE HIS BEARD
+		# ----------------------------------------------------
+
+		# Arm and hand behind the mug
+		draw_colored_polygon(
+			PackedVector2Array([
+				Vector2(s.x * 0.76, s.y * 0.72),
+				Vector2(s.x * 0.83, s.y * 0.66),
+				Vector2(s.x * 0.91, s.y * 0.70),
+				Vector2(s.x * 0.93, s.y * 0.83),
+				Vector2(s.x * 0.84, s.y * 0.87)
+			]),
+			skin
+		)
+
+		# Mug handle
+		draw_arc(
+			Vector2(s.x * 0.82, s.y * 0.675),
+			s.x * 0.105,
+			-PI * 0.42,
+			PI * 0.42,
+			24,
+			Color(0.68, 0.43, 0.19),
+			7.0
+		)
+
+		draw_arc(
+			Vector2(s.x * 0.82, s.y * 0.675),
+			s.x * 0.065,
+			-PI * 0.42,
+			PI * 0.42,
+			24,
+			Color(0.10, 0.07, 0.045),
+			3.0
+		)
+
+		# Mug body
+		draw_colored_polygon(
+			PackedVector2Array([
+				Vector2(s.x * 0.70, s.y * 0.59),
+				Vector2(s.x * 0.88, s.y * 0.59),
+				Vector2(s.x * 0.86, s.y * 0.78),
+				Vector2(s.x * 0.83, s.y * 0.81),
+				Vector2(s.x * 0.75, s.y * 0.81),
+				Vector2(s.x * 0.72, s.y * 0.78)
+			]),
+			Color(0.65, 0.36, 0.12)
+		)
+
+		# Mug shadow
+		draw_colored_polygon(
+			PackedVector2Array([
+				Vector2(s.x * 0.81, s.y * 0.60),
+				Vector2(s.x * 0.88, s.y * 0.60),
+				Vector2(s.x * 0.86, s.y * 0.77),
+				Vector2(s.x * 0.82, s.y * 0.79)
+			]),
+			Color(0.36, 0.18, 0.07)
+		)
+
+		# Golden beer
+		draw_rect(
+			Rect2(
+				s.x * 0.725,
+				s.y * 0.625,
+				s.x * 0.135,
+				s.y * 0.145
+			),
+			Color(0.91, 0.60, 0.12)
+		)
+
+		# Beer highlights
+		draw_line(
+			Vector2(s.x * 0.75, s.y * 0.64),
+			Vector2(s.x * 0.75, s.y * 0.75),
+			Color(1.0, 0.82, 0.35),
+			3.0
+		)
+
+		# Foam top
+		draw_rect(
+			Rect2(
+				s.x * 0.715,
+				s.y * 0.575,
+				s.x * 0.155,
+				s.y * 0.045
+			),
+			Color(0.96, 0.91, 0.76)
+		)
+
+		draw_circle(
+			Vector2(s.x * 0.745, s.y * 0.575),
+			s.x * 0.035,
+			Color(0.98, 0.94, 0.82)
+		)
+
+		draw_circle(
+			Vector2(s.x * 0.80, s.y * 0.565),
+			s.x * 0.04,
+			Color(0.98, 0.94, 0.82)
+		)
+
+		draw_circle(
+			Vector2(s.x * 0.85, s.y * 0.58),
+			s.x * 0.03,
+			Color(0.98, 0.94, 0.82)
+		)
+
+		# Mug rim and base
+		draw_line(
+			Vector2(s.x * 0.71, s.y * 0.615),
+			Vector2(s.x * 0.88, s.y * 0.615),
+			Color(0.91, 0.75, 0.48),
+			3.0
+		)
+
+		draw_line(
+			Vector2(s.x * 0.74, s.y * 0.80),
+			Vector2(s.x * 0.85, s.y * 0.80),
+			Color(0.91, 0.75, 0.48),
+			3.0
+		)
+
+		# Hand around the mug
+		draw_circle(
+			Vector2(s.x * 0.71, s.y * 0.72),
+			s.x * 0.045,
+			skin
+		)
+
+		draw_line(
+			Vector2(s.x * 0.69, s.y * 0.70),
+			Vector2(s.x * 0.73, s.y * 0.74),
+			Color(0.82, 0.60, 0.45),
+			2.0
+		)
+
+		# ----------------------------------------------------
+		# CLOAK DETAILS AND FINAL ACCENTS
+		# ----------------------------------------------------
+
+		# Bronze cloak clasp
+		draw_circle(
+			Vector2(cx, s.y * 0.94),
+			9.0,
+			COL_BRONZE
+		)
+
+		draw_circle(
+			Vector2(cx, s.y * 0.94),
+			5.0,
+			Color(0.045, 0.055, 0.075)
+		)
+
+		draw_circle(
+			Vector2(cx, s.y * 0.94),
+			2.5,
+			Color(
+				0.45,
+				0.78,
+				1.0,
+				0.6 + 0.3 * sin(_time * 2.0)
+			)
+		)
