@@ -1,4 +1,4 @@
-class_name HeroBackdrop
+
 extends Control
 
 @export var knight_color: Color = Color("d9b36c")
@@ -156,7 +156,7 @@ func _hero(
 		)
 
 
-func _flame(position: Vector2, height: float, phase: float) -> void:
+func _flame(flame_position: Vector2, height: float, phase: float) -> void:
 	var flicker: float = (
 		1.0
 		+ 0.12 * sin(_t * 7.0 + phase)
@@ -166,20 +166,20 @@ func _flame(position: Vector2, height: float, phase: float) -> void:
 
 	_poly(
 		PackedVector2Array([
-			position + Vector2(-width, 0),
-			position + Vector2(-width * 0.7, -height * 0.5 * flicker),
-			position + Vector2(0, -height * flicker),
-			position + Vector2(width * 0.7, -height * 0.5 * flicker),
-			position + Vector2(width, 0)
+			flame_position + Vector2(-width, 0),
+			flame_position + Vector2(-width * 0.7, -height * 0.5 * flicker),
+			flame_position + Vector2(0, -height * flicker),
+			flame_position + Vector2(width * 0.7, -height * 0.5 * flicker),
+			flame_position + Vector2(width, 0)
 		]),
 		Color(1.0, 0.45, 0.12, 0.9)
 	)
 
 	_poly(
 		PackedVector2Array([
-			position + Vector2(-width * 0.5, 0),
-			position + Vector2(0, -height * 0.65 * flicker),
-			position + Vector2(width * 0.5, 0)
+			flame_position + Vector2(-width * 0.5, 0),
+			flame_position + Vector2(0, -height * 0.65 * flicker),
+			flame_position + Vector2(width * 0.5, 0)
 		]),
 		Color(1.0, 0.85, 0.4, 0.95)
 	)
@@ -204,10 +204,10 @@ func _draw() -> void:
 	draw_arc(ring_center, radius * 1.01, 0.0, TAU, 96, soft, 1.5, true)
 	draw_arc(ring_center, radius * 0.78, 0.0, TAU, 96, soft, 2.0, true)
 
-	var rotation: float = _t * rotation_speed
+	var ring_rotation: float = _t * rotation_speed
 
 	for i in range(72):
-		var angle: float = rotation + TAU * float(i) / 72.0
+		var angle: float = ring_rotation + TAU * float(i) / 72.0
 		var direction := Vector2(cos(angle), sin(angle))
 		var is_long_tick: bool = i % 6 == 0
 
@@ -219,7 +219,7 @@ func _draw() -> void:
 		)
 
 	for i in range(12):
-		var angle: float = -rotation * 0.7 + TAU * float(i) / 12.0
+		var angle: float = -ring_rotation * 0.7 + TAU * float(i) / 12.0
 		var direction := Vector2(cos(angle), sin(angle))
 		var tangent := Vector2(-direction.y, direction.x)
 		var point := ring_center + direction * radius * 0.87
