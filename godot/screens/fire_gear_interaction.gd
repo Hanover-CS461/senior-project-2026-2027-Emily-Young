@@ -27,30 +27,44 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 
-	var current_scene: Node = get_tree().current_scene
+	var scene_root := _find_scene_root()
 
-	if current_scene == null:
+	if scene_root == null:
 		push_error("Fire Gear: Current scene was not found.")
 		return
 
-	fire_gear = current_scene.find_child(gear_name, true, false) as Node3D
+	fire_gear = scene_root.find_child(gear_name, true, false) as Node3D
 
 	if fire_gear == null:
 		push_warning("Fire Gear: Could not find " + gear_name)
 	else:
 		starting_gear_angle = fire_gear.rotation.z
 
-	fire_station = current_scene.find_child("FireInteraction", true, false)
+	fire_station = scene_root.find_child("FireInteraction", true, false)
 
 	if fire_station == null:
 		push_warning("Fire Gear: Could not find FireInteraction.")
 
-	puzzle_controller = current_scene.find_child("PuzzleController", true, false)
+	puzzle_controller = scene_root.find_child("PuzzleController", true, false)
 
 	if puzzle_controller == null:
 		push_warning("Fire Gear: Could not find PuzzleController.")
 
 	print("Fire Gear: Interaction ready.")
+
+
+func _find_scene_root() -> Node:
+	var scene := get_tree().current_scene
+
+	if scene != null:
+		return scene
+
+	var node: Node = self
+
+	while node.get_parent() != null and node.get_parent() != get_tree().root:
+		node = node.get_parent()
+
+	return node
 
 
 func _process(delta: float) -> void:
