@@ -1,0 +1,60 @@
+name: Release desktop build
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install GDScript formatter
+        run: pip install gdtoolkit==4.5.0
+
+      - name: Check GDScript formatting
+        run: gdformat --check godot/
+
+      - name: Set up Godot
+        uses: solarlabyrinth/action-setup-godot@v3
+        with:
+          version: 4.7-stable
+          export-templates: true
+
+      - name: Import project
+        run: godot --headless --path godot --import
+
+      - name: Run headless tests
+        run: godot --headless --path godot -s res://tests/run_tests.gd
+
+      - name: Export Windows build
+        run: |
+          mkdir -p build/windows
+          godot --headless --path godot --export-release "Windows Desktop" "$GITHUB_WORKSPACE/build/windows/Virelune.exe"
+          test -s build/windows/Virelune.exe
+          test -s build/windows/gdserial.dll
+          cp README.md build/windows/README.md
+
+      - name: Package Windows build
+        run: |
+          cd build/windows
+          zip -r ../Virelune-windows-x86_64.zip .
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: build/Virelune-windows-x86_64.zip
