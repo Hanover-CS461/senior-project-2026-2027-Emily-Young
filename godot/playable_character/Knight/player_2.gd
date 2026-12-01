@@ -1,4 +1,3 @@
-
 extends CharacterBody3D
 
 const WALK_SPEED: float = 2.0
@@ -45,11 +44,11 @@ var is_dead: bool = false
 var max_health: int = 100
 var health: int = 100
 
-var attack_damage: int = 20
+var attack_damage: int = 35
 var attack_cooldown: float = 1.0
 var attack_timer: float = 0.0
 var is_attacking: bool = false
-var attack_range: float = 1.5
+var attack_range: float = 1.8
 
 var is_shielding: bool = false
 var shield_starting: bool = false
@@ -709,8 +708,10 @@ func _physics_process(delta: float) -> void:
 			)
 
 			if distance <= attack_range and enemy.has_method("take_damage"):
-				enemy.call("take_damage", attack_damage)
-				print("Knight hits enemy!")
+				# Burning enemies take +25%, frozen enemies +50% (shatter).
+				var combo: float = StatusEffects.get_damage_multiplier(enemy)
+				enemy.call("take_damage", float(attack_damage) * combo)
+				print("Knight hits enemy! (x", combo, ")")
 				hit_enemy = true
 				break
 
