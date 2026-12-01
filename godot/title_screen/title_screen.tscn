@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://title_screen/title_screen.gd" id="1_title"]
 [ext_resource type="Script" path="res://title_screen/hero_backdrop.gd" id="2_hero"]
 [ext_resource type="Script" path="res://title_screen/rune_divider.gd" id="3_div"]
+[ext_resource type="Script" path="res://title_screen/controls_panel.gd" id="4_ctrls"]
 
 [sub_resource type="Gradient" id="Gradient_bg"]
 offsets = PackedFloat32Array(0, 1)
@@ -136,9 +137,9 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/margin_left = 96
-theme_override_constants/margin_top = 56
+theme_override_constants/margin_top = 44
 theme_override_constants/margin_right = 56
-theme_override_constants/margin_bottom = 56
+theme_override_constants/margin_bottom = 44
 
 [node name="Column" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
@@ -163,7 +164,7 @@ mouse_filter = 2
 script = ExtResource("3_div")
 
 [node name="Spacer" type="Control" parent="Margin/Column"]
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
 mouse_filter = 2
 
@@ -180,9 +181,9 @@ text = "Play"
 layout_mode = 2
 text = "How to Play"
 
-[node name="ControllerButton" type="Button" parent="Margin/Column/Menu"]
+[node name="ControlsButton" type="Button" parent="Margin/Column/Menu"]
 layout_mode = 2
-text = "Controller Setup"
+text = "Controls"
 
 [node name="SettingsButton" type="Button" parent="Margin/Column/Menu"]
 layout_mode = 2
@@ -308,7 +309,7 @@ layout_mode = 2
 size_flags_horizontal = 0
 text = "Back"
 
-[node name="ControllersPanel" type="PanelContainer" parent="Overlay"]
+[node name="ControlsPanel" type="PanelContainer" parent="Overlay"]
 visible = false
 layout_mode = 1
 anchors_preset = 8
@@ -316,60 +317,13 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -290.0
-offset_top = -190.0
-offset_right = 290.0
-offset_bottom = 190.0
+offset_left = -520.0
+offset_top = -300.0
+offset_right = 520.0
+offset_bottom = 300.0
 grow_horizontal = 2
 grow_vertical = 2
-
-[node name="Margin" type="MarginContainer" parent="Overlay/ControllersPanel"]
-layout_mode = 2
-theme_override_constants/margin_left = 28
-theme_override_constants/margin_top = 22
-theme_override_constants/margin_right = 28
-theme_override_constants/margin_bottom = 22
-
-[node name="VBox" type="VBoxContainer" parent="Overlay/ControllersPanel/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="Heading" type="Label" parent="Overlay/ControllersPanel/Margin/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.69, 0.48, 0.23, 1)
-theme_override_font_sizes/font_size = 26
-text = "CONTROLLER SETUP"
-
-[node name="Summary" type="Label" parent="Overlay/ControllersPanel/Margin/VBox"]
-custom_minimum_size = Vector2(520, 0)
-layout_mode = 2
-autowrap_mode = 3
-text = ""
-
-[node name="PlayerOne" type="Label" parent="Overlay/ControllersPanel/Margin/VBox"]
-custom_minimum_size = Vector2(520, 0)
-layout_mode = 2
-autowrap_mode = 3
-text = ""
-
-[node name="PlayerTwo" type="Label" parent="Overlay/ControllersPanel/Margin/VBox"]
-custom_minimum_size = Vector2(520, 0)
-layout_mode = 2
-autowrap_mode = 3
-text = ""
-
-[node name="Note" type="Label" parent="Overlay/ControllersPanel/Margin/VBox"]
-custom_minimum_size = Vector2(520, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.62, 0.63, 0.68, 1)
-autowrap_mode = 3
-text = "Custom Arduino controller detection and calibration will appear here once the controller manager is connected."
-
-[node name="Back" type="Button" parent="Overlay/ControllersPanel/Margin/VBox"]
-custom_minimum_size = Vector2(150, 42)
-layout_mode = 2
-size_flags_horizontal = 0
-text = "Back"
+script = ExtResource("4_ctrls")
 
 [node name="SettingsPanel" type="PanelContainer" parent="Overlay"]
 visible = false

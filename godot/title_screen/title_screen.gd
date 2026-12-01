@@ -20,10 +20,10 @@ signal play_requested
 
 @export_group("Panel text")
 @export_multiline
-var how_to_play_text: String = "[center][b]TWO HEROES. ONE DUNGEON.[/b][/center]\n\nVirelune is a local two-player co-op dungeon adventure. Explore ancient ruins, solve environmental puzzles, overcome dangerous mechanisms, and restore the Threefold Seal.\n\n[color=#8fb4ff][b]THE MAGE — PLAYER 1[/b][/color]\nThe Mage specializes in magic and precision. Use elemental abilities and interact with magical objects to overcome obstacles. Fire, Ice, and Healing are planned abilities.\n\n[color=#d9b36c][b]THE KNIGHT — PLAYER 2[/b][/color]\nThe Knight specializes in strength and physical interaction. Operate mechanisms, confront enemies, and help clear a path through the ruins.\n\n[color=#e8c98a][b]WORK TOGETHER[/b][/color]\nSome challenges require both heroes. Coordinate your actions and discover how your abilities complement each other. Neither hero is meant to solve every challenge alone.\n\n[b]CONTROLS[/b]\nKeyboard and mouse controls are available for the current prototype. Custom Arduino-compatible controllers are being developed as part of the project. Final button assignments will be listed here once the layouts are complete.\n\n[i]Virelune is an evolving senior project. Features and controls may change during development.[/i]"
+var how_to_play_text: String = "[center][b]TWO HEROES. ONE DUNGEON.[/b][/center]\n\nVirelune is a local two-player co-op dungeon adventure. Explore ancient ruins, solve the Fire, Ice, and Healing shrines, fight your way through the skeleton hordes, and restore the Threefold Seal.\n\n[color=#8fb4ff][b]THE MAGE — PLAYER 1[/b][/color]\nThe Mage fights and solves puzzles with magic. Cycle through your spells, hold the cast button to aim, then release to cast. The longer you hold, the farther the spell lands.\n•  [color=#ff8a4a][b]Fireball[/b][/color] — Sets enemies on fire, dealing damage over time.\n•  [color=#8fd8ff][b]Ice[/b][/color] — Slows enemies. Hit a slowed enemy again to freeze it solid.\n•  [color=#7dff9a][b]Heal[/b][/color] — Creates a healing circle that restores both heroes standing inside it.\nFire and Ice cancel each other out, so choose your spell carefully.\n\n[color=#d9b36c][b]THE KNIGHT — PLAYER 2[/b][/color]\nThe Knight fights up close and works the dungeon's mechanisms. Strike enemies, raise your shield to block, dodge out of danger, and operate levers, gears, and the healing station.\n\n[color=#e8c98a][b]WORK TOGETHER[/b][/color]\nBurning enemies take extra damage from the Knight, and frozen enemies take even more. A frozen enemy cannot guard with its shield, so the Mage can open the way for the Knight. Some puzzles need both heroes, and neither can do it alone.\n\n[b]CONTROLS[/b]\nChoose Controls from the main menu to see every button for both heroes. Press Test My Buttons, then press any key or controller button to see what it does.\n\n[i]Virelune is an evolving senior project. Features and controls may change during development.[/i]"
 
 @export_multiline
-var credits_text: String = "[center][b]VIRELUNE[/b]\nA Computer Science Senior Project\n\n[b]DESIGN AND DEVELOPMENT[/b]\nEmily Young\n\n[b]PROJECT FOCUS[/b]\nLocal Co-op Gameplay\nEnvironmental Puzzles\nCustom Hardware Controllers\nGame Development and Interaction Design\n\n[b]TECHNOLOGY[/b]\nGodot 4\nGDScript\nArduino-Compatible Hardware\n\n[b]SPECIAL THANKS[/b]\nHanover College\nFaculty, classmates, and playtesters\n\n[i]A work in progress — 2026–2027[/i][/center]"
+var credits_text: String = "[center][b]VIRELUNE[/b]\nA Computer Science Senior Project\n\n[b]DESIGN AND DEVELOPMENT[/b]\nEmily Young\n\n[b]PROJECT FOCUS[/b]\nLocal Co-op Gameplay\nEnvironmental Puzzles\nCustom Hardware Controllers\nGame Development and Interaction Design\n\n[b]TECHNOLOGY[/b]\nGodot 4\nGDScript\nArduino-Compatible Hardware\n\n[b]ASSETS AND REFERENCES[/b]\n3D models and game art by Kenney\n[url=https://kenney.nl]kenney.nl[/url]\nFree game assets released under CC0 1.0 Universal (public domain)\n\n[b]SPECIAL THANKS[/b]\nHanover College\nFaculty, classmates, and playtesters\n\n[i]A work in progress — 2026–2027[/i][/center]"
 
 const SETTINGS_PATH: String = "user://virelune_settings.cfg"
 const FONT_PATH: String = "res://title_screen/ui_font.ttf"
@@ -39,7 +39,6 @@ const STONE: Color = Color("2b2f3a")
 var _busy: bool = false
 var _opener: Control
 var _cfg: ConfigFile = ConfigFile.new()
-var _ctrl_status: Dictionary = {}
 var _toast_tween: Tween
 
 var _menu_nav_cooldown: float = 0.0
@@ -59,7 +58,7 @@ var _panel_nav_controls: Array[Button] = []
 
 @onready var _play: Button = $Margin/Column/Menu/PlayButton
 @onready var _how: Button = $Margin/Column/Menu/HowButton
-@onready var _controllers: Button = $Margin/Column/Menu/ControllerButton
+@onready var _controls_btn: Button = $Margin/Column/Menu/ControlsButton
 @onready var _settings: Button = $Margin/Column/Menu/SettingsButton
 @onready var _credits: Button = $Margin/Column/Menu/CreditsButton
 @onready var _quit: Button = $Margin/Column/Menu/QuitButton
@@ -74,10 +73,7 @@ var _panel_nav_controls: Array[Button] = []
 @onready var _info_heading: Label = $Overlay/InfoPanel/Margin/VBox/Heading
 @onready var _info_body: RichTextLabel = $Overlay/InfoPanel/Margin/VBox/Body
 
-@onready var _ctrl_panel: Control = $Overlay/ControllersPanel
-@onready var _ctrl_summary: Label = $Overlay/ControllersPanel/Margin/VBox/Summary
-@onready var _ctrl_p1: Label = $Overlay/ControllersPanel/Margin/VBox/PlayerOne
-@onready var _ctrl_p2: Label = $Overlay/ControllersPanel/Margin/VBox/PlayerTwo
+@onready var _controls_panel: ControlsPanel = $Overlay/ControlsPanel
 
 @onready var _settings_panel: Control = $Overlay/SettingsPanel
 @onready var _settings_rows: VBoxContainer = $Overlay/SettingsPanel/Margin/VBox/Rows
@@ -110,17 +106,23 @@ func _ready() -> void:
 
 	_credits.pressed.connect(func() -> void: _show_info("CREDITS", credits_text, _credits))
 
-	_controllers.pressed.connect(
+	_controls_btn.pressed.connect(
 		func() -> void:
-			_refresh_controllers()
-			_open_panel(_ctrl_panel, _controllers)
+			_controls_panel.open()
+			_open_panel(_controls_panel, _controls_btn)
+			_controls_panel.grab_default_focus()
 	)
+
+	_controls_panel.closed.connect(_close_panel)
+
+	# Links in the credits (for example kenney.nl) open in the browser.
+	_info_body.meta_clicked.connect(_on_info_link_clicked)
 
 	_settings.pressed.connect(func() -> void: _open_panel(_settings_panel, _settings))
 
 	_quit.pressed.connect(func() -> void: get_tree().quit())
 
-	for panel in [_info_panel, _ctrl_panel, _settings_panel]:
+	for panel in [_info_panel, _settings_panel]:
 		var back_button := panel.find_child("Back", true, false) as Button
 
 		if back_button != null:
@@ -132,12 +134,8 @@ func _ready() -> void:
 	_fade.modulate.a = 0.0
 	_toast.visible = false
 
-	_menu_controls = [_play, _how, _controllers, _settings, _credits, _quit]
+	_menu_controls = [_play, _how, _controls_btn, _settings, _credits, _quit]
 
-	if not Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
-		Input.joy_connection_changed.connect(_on_joy_connection_changed)
-
-	_refresh_controllers()
 	_resize_particles()
 	resized.connect(_resize_particles)
 
@@ -154,6 +152,10 @@ func _ready() -> void:
 
 func _input(event: InputEvent) -> void:
 	if _busy:
+		return
+
+	# Button test mode: every press belongs to the Controls panel.
+	if _controls_panel.is_visible_in_tree() and _controls_panel.is_testing():
 		return
 
 	var direction := 0
@@ -184,6 +186,10 @@ func _process(delta: float) -> void:
 
 	if _menu_nav_cooldown > 0.0:
 		_menu_nav_cooldown -= delta
+
+	# Button test mode: do not navigate, scroll, or press menu buttons.
+	if _controls_panel.is_visible_in_tree() and _controls_panel.is_testing():
+		return
 
 	var mage_move: Vector2 = PlayerInput.get_move(1)
 	var knight_move: Vector2 = PlayerInput.get_move(2)
@@ -276,7 +282,7 @@ func _collect_buttons(node: Node, output: Array[Button]) -> void:
 
 
 func _get_active_panel() -> Control:
-	for panel in [_info_panel, _ctrl_panel, _settings_panel]:
+	for panel in [_info_panel, _controls_panel, _settings_panel]:
 		if panel.visible:
 			return panel
 
@@ -336,67 +342,6 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 # -------------------------------------------------------------------
-# CONTROLLER STATUS
-# -------------------------------------------------------------------
-
-
-func _on_joy_connection_changed(_device: int, _connected: bool) -> void:
-	_refresh_controllers()
-
-
-func set_controller_status(player_index: int, connected: bool, details: String = "") -> void:
-	_ctrl_status[player_index] = {"connected": connected, "details": details}
-
-	_refresh_controllers()
-
-
-func _refresh_controllers() -> void:
-	var pads: Array[int] = Input.get_connected_joypads()
-	var names := PackedStringArray()
-
-	for id in pads:
-		names.append("• " + Input.get_joy_name(id))
-
-	var summary := "Standard gamepads detected: %d" % pads.size()
-
-	if not names.is_empty():
-		summary += "\n" + "\n".join(names)
-
-	summary += "\n\nArduino serial controllers require a serial connection script."
-
-	_ctrl_summary.text = summary
-	_ctrl_p1.text = _player_line(1, "MAGE")
-	_ctrl_p2.text = _player_line(2, "KNIGHT")
-
-
-func _player_line(player_index: int, role: String) -> String:
-	var line := "PLAYER %d — %s\n" % [player_index, role]
-
-	if role == "MAGE":
-		line += "Role: Magic and precision.\n"
-		line += "Planned abilities: Fire, Ice, and Healing.\n"
-	else:
-		line += "Role: Strength and physical interactions.\n"
-		line += "Planned abilities: Mechanisms and combat.\n"
-
-	if not _ctrl_status.has(player_index):
-		line += "Custom controller: Not linked to menu."
-		return line
-
-	var status: Dictionary = _ctrl_status[player_index]
-
-	line += "Custom controller: "
-	line += ("Connected" if bool(status.get("connected", false)) else "Not detected")
-
-	var details: String = str(status.get("details", ""))
-
-	if not details.is_empty():
-		line += "\nDetails: " + details
-
-	return line
-
-
-# -------------------------------------------------------------------
 # TITLE BUILDING
 # -------------------------------------------------------------------
 
@@ -427,7 +372,7 @@ func _build_title() -> void:
 
 
 func _menu_style(bg: Color, border: Color) -> StyleBoxFlat:
-	var style := _panel_style(border, bg, 4, 0, 18, 9)
+	var style := _panel_style(border, bg, 4, 0, 18, 5)
 	style.border_width_left = 4
 	style.shadow_size = 0
 	return style
@@ -440,9 +385,9 @@ func _style_menu() -> void:
 		if button == null:
 			continue
 
-		button.custom_minimum_size = Vector2(320, 50)
+		button.custom_minimum_size = Vector2(320, 42)
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.add_theme_font_size_override("font_size", 22)
+		button.add_theme_font_size_override("font_size", 21)
 
 		button.add_theme_stylebox_override(
 			"normal", _menu_style(Color(0, 0, 0, 0), Color(0, 0, 0, 0))
@@ -583,7 +528,7 @@ func _show_info(heading: String, body: String, opener: Control) -> void:
 func _open_panel(panel: Control, opener: Control) -> void:
 	_opener = opener
 
-	for current_panel in [_info_panel, _ctrl_panel, _settings_panel]:
+	for current_panel in [_info_panel, _controls_panel, _settings_panel]:
 		current_panel.visible = current_panel == panel
 
 	_overlay.visible = true
@@ -592,6 +537,14 @@ func _open_panel(panel: Control, opener: Control) -> void:
 
 	if back_button != null:
 		back_button.grab_focus()
+
+
+func _on_info_link_clicked(meta: Variant) -> void:
+	var url: String = str(meta)
+
+	# Only ever open normal web links.
+	if url.begins_with("https://") or url.begins_with("http://"):
+		OS.shell_open(url)
 
 
 func _close_panel() -> void:

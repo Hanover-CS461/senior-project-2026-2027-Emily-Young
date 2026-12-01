@@ -12,40 +12,6 @@ signal pause_closed
 @export var music_bus_name: String = "Music"
 @export var sfx_bus_name: String = "SFX"
 
-@export_group("Controls panel")
-@export var player_one_controls: Dictionary = {
-	"Move Forward": "move_forward",
-	"Move Backward": "move_backward",
-	"Move Left": "move_left",
-	"Move Right": "move_right",
-	"Jump": "jump",
-	"Run": "run",
-	"Interact": "mage_interact",
-	"Cast Spell": "mage_cast_spell",
-	"Previous Spell": "mage_spell_previous",
-	"Next Spell": "mage_spell_next"
-}
-
-@export var player_two_controls: Dictionary = {
-	"Move Forward": "p2_forward",
-	"Move Backward": "p2_backward",
-	"Move Left": "p2_left",
-	"Move Right": "p2_right",
-	"Look Left": "p2_look_left",
-	"Look Right": "p2_look_right",
-	"Look Up": "p2_look_up",
-	"Look Down": "p2_look_down",
-	"Jump": "p2_jump",
-	"Run": "p2_run",
-	"Attack": "p2_attack",
-	"Shield": "p2_shield",
-	"Dodge": "p2_dodge",
-	"Interact": "p2_interact"
-}
-
-@export_multiline
-var controls_text: String = "[b]Controls[/b]\n\n[i]Keyboard and controller controls are being configured.[/i]\n\nPause: Esc or gamepad Start."
-
 @export_group("Analog Text Scrolling")
 @export var panel_scroll_speed: float = 350.0
 @export var panel_scroll_dead_zone: float = 0.2
@@ -83,8 +49,7 @@ var _returning_to_menu: bool = false
 @onready var _menu_btn: Button = $Root/MainPanel/Margin/VBox/MenuButton
 @onready var _settings_panel: Control = $Root/SettingsPanel
 @onready var _settings_rows: VBoxContainer = $Root/SettingsPanel/Margin/VBox/Rows
-@onready var _controls_panel: Control = $Root/ControlsPanel
-@onready var _controls_body: RichTextLabel = $Root/ControlsPanel/Margin/VBox/Body
+@onready var _controls_panel: ControlsPanel = $Root/ControlsPanel
 @onready var _confirm_panel: Control = $Root/ConfirmPanel
 @onready var _cancel_btn: Button = $Root/ConfirmPanel/Margin/VBox/Buttons/Cancel
 @onready var _confirm_btn: Button = $Root/ConfirmPanel/Margin/VBox/Buttons/Confirm
@@ -108,12 +73,15 @@ func _ready() -> void:
 	_settings_btn.pressed.connect(func(): _open_sub(_settings_panel, _settings_btn))
 	_controls_btn.pressed.connect(
 		func():
-			_controls_body.text = _build_controls_text()
+			_controls_panel.open()
 			_open_sub(_controls_panel, _controls_btn)
+			_controls_panel.grab_default_focus()
 	)
+
+	_controls_panel.closed.connect(_back_to_main)
 	_menu_btn.pressed.connect(func(): _open_sub(_confirm_panel, _menu_btn))
 
-	for panel in [_settings_panel, _controls_panel]:
+	for panel in [_settings_panel]:
 		var back_button: Button = panel.find_child("Back", true, false) as Button
 		if back_button != null:
 			back_button.pressed.connect(_back_to_main)
@@ -131,6 +99,9 @@ func _ready() -> void:
 
 func _input(event: InputEvent) -> void:
 	if _returning_to_menu:
+		return
+
+	if _controls_panel.is_visible_in_tree() and _controls_panel.is_testing():
 		return
 
 	# Handle keyboard and D-pad navigation here so Godot's
@@ -206,6 +177,9 @@ func _process(delta: float) -> void:
 		return
 
 	_menu_nav_cooldown = maxf(0.0, _menu_nav_cooldown - delta)
+
+	if _controls_panel.is_visible_in_tree() and _controls_panel.is_testing():
+		return
 
 	var mage_move: Vector2 = PlayerInput.get_move(1)
 	var knight_move: Vector2 = PlayerInput.get_move(2)
@@ -319,10 +293,20 @@ func _adjust_focused_control(direction: float, delta: float) -> void:
 
 
 func _scroll_controls_text(look: Vector2, delta: float) -> void:
+	if not _controls_panel.visible:
+		return
+
 	if absf(look.y) < panel_scroll_dead_zone:
 		return
 
-	var scrollbar: VScrollBar = _controls_body.get_v_scroll_bar()
+	var scroll_container := (
+		_controls_panel.find_child("ScrollContainer", true, false) as ScrollContainer
+	)
+
+	if scroll_container == null:
+		return
+
+	var scrollbar: VScrollBar = scroll_container.get_v_scroll_bar()
 
 	if scrollbar == null:
 		return
@@ -455,75 +439,6 @@ func _return_to_main_menu() -> void:
 	if error != OK:
 		push_error("PauseMenu: Could not load title screen: " + main_menu_scene_path)
 		_returning_to_menu = false
-
-
-# =========================================================
-# CONTROLS PANEL
-# =========================================================
-
-
-func _input_hint(action: String) -> String:
-	if action == "" or not InputMap.has_action(action):
-		return ""
-
-	var parts := PackedStringArray()
-
-	for event in InputMap.action_get_events(action):
-		if event is InputEventKey:
-			var key_event := event as InputEventKey
-			var code := (
-				key_event.physical_keycode if key_event.physical_keycode != 0 else key_event.keycode
-			)
-			parts.append(OS.get_keycode_string(code))
-
-		elif event is InputEventJoypadButton:
-			var button_event := event as InputEventJoypadButton
-			parts.append("Pad button %d" % button_event.button_index)
-
-		elif event is InputEventJoypadMotion:
-			var motion_event := event as InputEventJoypadMotion
-			parts.append("Pad axis %d" % motion_event.axis)
-
-		elif event is InputEventMouseButton:
-			var mouse_event := event as InputEventMouseButton
-			parts.append("Mouse %d" % mouse_event.button_index)
-
-		if parts.size() >= 2:
-			break
-
-	return " / ".join(parts)
-
-
-func _build_controls_text() -> String:
-	var lines := PackedStringArray()
-	var entries: Array = [
-		["PLAYER 1 - MAGE", player_one_controls, "8fb4ff"],
-		["PLAYER 2 - KNIGHT", player_two_controls, "d9b36c"]
-	]
-
-	for entry in entries:
-		var title_text: String = entry[0]
-		var controls: Dictionary = entry[1]
-		var color_code: String = entry[2]
-
-		if controls.is_empty():
-			continue
-
-		lines.append("[color=#%s][b]%s[/b][/color]" % [color_code, title_text])
-
-		for label in controls:
-			var action := String(controls[label])
-			var hint := _input_hint(action)
-
-			lines.append("    %s - %s" % [String(label), hint if hint != "" else "not set"])
-
-		lines.append("")
-
-	if lines.is_empty():
-		return controls_text
-
-	lines.append("Pause: Esc or gamepad Start")
-	return "\n".join(lines)
 
 
 # =========================================================

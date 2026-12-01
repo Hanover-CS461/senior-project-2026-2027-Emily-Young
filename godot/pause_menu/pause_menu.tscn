@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://pause_menu/pause_menu.gd" id="1_pause"]
+[ext_resource type="Script" path="res://title_screen/controls_panel.gd" id="2_controls"]
 
 [node name="PauseMenu" type="CanvasLayer"]
 layer = 20
@@ -167,41 +168,13 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -290.0
-offset_top = -170.0
-offset_right = 290.0
-offset_bottom = 170.0
+offset_left = -520.0
+offset_top = -300.0
+offset_right = 520.0
+offset_bottom = 300.0
 grow_horizontal = 2
 grow_vertical = 2
-
-[node name="Margin" type="MarginContainer" parent="Root/ControlsPanel"]
-layout_mode = 2
-theme_override_constants/margin_left = 28
-theme_override_constants/margin_top = 22
-theme_override_constants/margin_right = 28
-theme_override_constants/margin_bottom = 22
-
-[node name="VBox" type="VBoxContainer" parent="Root/ControlsPanel/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="Heading" type="Label" parent="Root/ControlsPanel/Margin/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.69, 0.48, 0.23, 1)
-theme_override_font_sizes/font_size = 26
-text = "CONTROLS"
-
-[node name="Body" type="RichTextLabel" parent="Root/ControlsPanel/Margin/VBox"]
-custom_minimum_size = Vector2(520, 200)
-layout_mode = 2
-size_flags_vertical = 3
-bbcode_enabled = true
-
-[node name="Back" type="Button" parent="Root/ControlsPanel/Margin/VBox"]
-custom_minimum_size = Vector2(150, 42)
-layout_mode = 2
-size_flags_horizontal = 0
-text = "Back"
+script = ExtResource("2_controls")
 
 [node name="ConfirmPanel" type="PanelContainer" parent="Root"]
 visible = false
