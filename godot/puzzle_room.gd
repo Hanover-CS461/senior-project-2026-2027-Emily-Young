@@ -1,4 +1,3 @@
-
 extends Node3D
 
 @export var puzzle_controller_path: NodePath
@@ -26,9 +25,7 @@ func _ready() -> void:
 	if puzzle_controller == null:
 		var scene_root := get_tree().current_scene
 		if scene_root != null:
-			puzzle_controller = scene_root.find_child(
-				"PuzzleController", true, false
-			)
+			puzzle_controller = scene_root.find_child("PuzzleController", true, false)
 
 	if puzzle_controller == null:
 		push_warning("Ancient Seal: PuzzleController was not found.")
@@ -36,40 +33,21 @@ func _ready() -> void:
 
 	print("Ancient Seal found controller: ", puzzle_controller.get_path())
 
-	var required_signals := [
-		"station_completed",
-		"seal_completed",
-		"gate_unlocked"
-	]
+	var required_signals := ["station_completed", "seal_completed", "gate_unlocked"]
 
 	for signal_name in required_signals:
 		if not puzzle_controller.has_signal(signal_name):
-			push_error(
-				"Ancient Seal: PuzzleController is missing signal: "
-				+ signal_name
-			)
+			push_error("Ancient Seal: PuzzleController is missing signal: " + signal_name)
 			return
 
-	if not puzzle_controller.is_connected(
-		"station_completed", _on_station_completed
-	):
-		puzzle_controller.connect(
-			"station_completed", _on_station_completed
-		)
+	if not puzzle_controller.is_connected("station_completed", _on_station_completed):
+		puzzle_controller.connect("station_completed", _on_station_completed)
 
-	if not puzzle_controller.is_connected(
-		"seal_completed", _on_seal_completed
-	):
-		puzzle_controller.connect(
-			"seal_completed", _on_seal_completed
-		)
+	if not puzzle_controller.is_connected("seal_completed", _on_seal_completed):
+		puzzle_controller.connect("seal_completed", _on_seal_completed)
 
-	if not puzzle_controller.is_connected(
-		"gate_unlocked", _on_gate_unlocked
-	):
-		puzzle_controller.connect(
-			"gate_unlocked", _on_gate_unlocked
-		)
+	if not puzzle_controller.is_connected("gate_unlocked", _on_gate_unlocked):
+		puzzle_controller.connect("gate_unlocked", _on_gate_unlocked)
 
 	if puzzle_controller.has_method("is_station_complete"):
 		if puzzle_controller.is_station_complete("fire"):
@@ -140,9 +118,7 @@ func _release_fire_lock() -> void:
 	fire_lock.set_meta("fire_lock_released", true)
 	print("The Fire latch is sliding left!")
 
-	var target_position: Vector3 = (
-		fire_lock.position + Vector3(-1.0, 0.0, 0.0)
-	)
+	var target_position: Vector3 = fire_lock.position + Vector3(-1.0, 0.0, 0.0)
 
 	var tween := create_tween()
 	tween.set_trans(Tween.TRANS_CUBIC)
@@ -163,9 +139,7 @@ func _release_ice_lock() -> void:
 	ice_lock.set_meta("ice_lock_released", true)
 	print("The Ice latch is sliding left!")
 
-	var target_position: Vector3 = (
-		ice_lock.position + Vector3(-1.0, 0.0, 0.0)
-	)
+	var target_position: Vector3 = ice_lock.position + Vector3(-1.0, 0.0, 0.0)
 
 	var tween := create_tween()
 	tween.set_trans(Tween.TRANS_CUBIC)
@@ -186,9 +160,7 @@ func _release_heal_lock() -> void:
 	heal_lock.set_meta("heal_lock_released", true)
 	print("The Healing latch is sliding left!")
 
-	var target_position: Vector3 = (
-		heal_lock.position + Vector3(-1.0, 0.0, 0.0)
-	)
+	var target_position: Vector3 = heal_lock.position + Vector3(-1.0, 0.0, 0.0)
 
 	var tween := create_tween()
 	tween.set_trans(Tween.TRANS_CUBIC)
@@ -221,10 +193,7 @@ func _on_seal_completed() -> void:
 			puzzle_controller.unlock_gate()
 
 
-func _rotate_seal_gear(
-	gear_name: String,
-	direction: float
-) -> void:
+func _rotate_seal_gear(gear_name: String, direction: float) -> void:
 	var gear_node := _find_visual(gear_name)
 
 	if gear_node == null:
@@ -242,20 +211,12 @@ func _rotate_seal_gear(
 
 	print("Rotating ", gear_name, "!")
 
-	var target_rotation: Vector3 = (
-		gear.rotation
-		+ axis * TAU * direction
-	)
+	var target_rotation: Vector3 = gear.rotation + axis * TAU * direction
 
 	var tween := create_tween()
 	tween.set_trans(Tween.TRANS_CUBIC)
 	tween.set_ease(Tween.EASE_IN_OUT)
-	tween.tween_property(
-		gear,
-		"rotation",
-		target_rotation,
-		gear_rotation_duration
-	)
+	tween.tween_property(gear, "rotation", target_rotation, gear_rotation_duration)
 
 
 func _on_gate_unlocked() -> void:
@@ -286,12 +247,7 @@ func _remove_gate_lock_keepers() -> void:
 		var tween := create_tween()
 		tween.set_trans(Tween.TRANS_CUBIC)
 		tween.set_ease(Tween.EASE_IN_OUT)
-		tween.tween_property(
-			keeper,
-			"scale",
-			Vector3.ONE * 0.01,
-			0.6
-		)
+		tween.tween_property(keeper, "scale", Vector3.ONE * 0.01, 0.6)
 		tween.tween_callback(keeper.hide)
 	else:
 		keeper_node.queue_free()
@@ -303,25 +259,12 @@ func _open_gate_door() -> void:
 
 	gate_door_open_started = true
 
-	_swing_gate_door(
-		"Gate_Door_R",
-		"Gate_Hinge_R",
-		true,
-		gate_swing_direction
-	)
-	_swing_gate_door(
-		"Gate_Door_L",
-		"Gate_Hinge_L",
-		false,
-		-gate_swing_direction
-	)
+	_swing_gate_door("Gate_Door_R", "Gate_Hinge_R", true, gate_swing_direction)
+	_swing_gate_door("Gate_Door_L", "Gate_Hinge_L", false, -gate_swing_direction)
 
 
 func _swing_gate_door(
-	door_name: String,
-	hinge_name: String,
-	pivot_at_max_x: bool,
-	direction: float
+	door_name: String, hinge_name: String, pivot_at_max_x: bool, direction: float
 ) -> void:
 	var door_node := _find_visual(door_name)
 	var hinge_node := _find_visual(hinge_name)
@@ -335,10 +278,7 @@ func _swing_gate_door(
 		return
 
 	if not door_node is Node3D or not hinge_node is Node3D:
-		push_warning(
-			door_name + " and " + hinge_name
-			+ " must both be Node3D nodes."
-		)
+		push_warning(door_name + " and " + hinge_name + " must both be Node3D nodes.")
 		return
 
 	var door := door_node as Node3D
@@ -348,11 +288,7 @@ func _swing_gate_door(
 	var locks: Array[Node3D] = []
 
 	if door_name == "Gate_Door_L":
-		for lock_name in [
-			"Gate_Lock_Fire",
-			"Gate_Lock_Ice",
-			"Gate_Lock_Heal"
-		]:
+		for lock_name in ["Gate_Lock_Fire", "Gate_Lock_Ice", "Gate_Lock_Heal"]:
 			var lock_node := _find_visual(lock_name)
 
 			if lock_node is Node3D:
@@ -366,8 +302,12 @@ func _swing_gate_door(
 
 	if not bounds["found"]:
 		push_warning(
-			"Could not find a mesh under " + door_name + ". "
-			+ "Using the door origin as its pivot."
+			(
+				"Could not find a mesh under "
+				+ door_name
+				+ ". "
+				+ "Using the door origin as its pivot."
+			)
 		)
 
 	var pivot_local: Vector3
@@ -398,13 +338,10 @@ func _swing_gate_door(
 
 	for lock in locks:
 		lock_relative_transforms.append(
-			door_start_transform.affine_inverse()
-			* lock.global_transform
+			door_start_transform.affine_inverse() * lock.global_transform
 		)
 
-	var swing_angle: float = deg_to_rad(
-		gate_swing_angle_degrees * direction
-	)
+	var swing_angle: float = deg_to_rad(gate_swing_angle_degrees * direction)
 
 	print("Swinging ", door_name, " open!")
 
@@ -415,22 +352,14 @@ func _swing_gate_door(
 		var angle: float = swing_angle * progress
 		var rotation_basis := Basis(Vector3.UP, angle)
 
-		var start_offset: Vector3 = (
-			door_start_transform.origin - pivot_world
-		)
+		var start_offset: Vector3 = door_start_transform.origin - pivot_world
 
-		var rotated_offset: Vector3 = (
-			rotation_basis * start_offset
-		)
+		var rotated_offset: Vector3 = rotation_basis * start_offset
 
-		var new_door_transform: Transform3D = (
-			door_start_transform
-		)
+		var new_door_transform: Transform3D = door_start_transform
 
 		new_door_transform.origin = pivot_world + rotated_offset
-		new_door_transform.basis = (
-			rotation_basis * door_start_transform.basis
-		)
+		new_door_transform.basis = (rotation_basis * door_start_transform.basis)
 
 		door.global_transform = new_door_transform
 
@@ -441,39 +370,23 @@ func _swing_gate_door(
 			if not is_instance_valid(lock):
 				continue
 
-			lock.global_transform = (
-				new_door_transform
-				* lock_relative_transforms[lock_index]
-			)
+			lock.global_transform = (new_door_transform * lock_relative_transforms[lock_index])
 
 		if is_instance_valid(hinge):
-			var hinge_offset: Vector3 = (
-				hinge_start_transform.origin - pivot_world
-			)
+			var hinge_offset: Vector3 = hinge_start_transform.origin - pivot_world
 
-			var new_hinge_transform: Transform3D = (
-				hinge_start_transform
-			)
+			var new_hinge_transform: Transform3D = hinge_start_transform
 
-			new_hinge_transform.origin = (
-				pivot_world + rotation_basis * hinge_offset
-			)
+			new_hinge_transform.origin = (pivot_world + rotation_basis * hinge_offset)
 
-			new_hinge_transform.basis = (
-				rotation_basis * hinge_start_transform.basis
-			)
+			new_hinge_transform.basis = (rotation_basis * hinge_start_transform.basis)
 
 			hinge.global_transform = new_hinge_transform
 
 	var tween := create_tween()
 	tween.set_trans(Tween.TRANS_CUBIC)
 	tween.set_ease(Tween.EASE_IN_OUT)
-	tween.tween_method(
-		animate_door,
-		0.0,
-		1.0,
-		maxf(gate_open_duration, 0.1)
-	)
+	tween.tween_method(animate_door, 0.0, 1.0, maxf(gate_open_duration, 0.1))
 
 
 func _get_door_local_bounds(door: Node3D) -> Dictionary:
@@ -500,21 +413,14 @@ func _get_door_local_bounds(door: Node3D) -> Dictionary:
 			for y_side in range(2):
 				for z_side in range(2):
 					var corner := Vector3(
-						mesh_bounds.position.x
-							+ mesh_bounds.size.x * float(x_side),
-						mesh_bounds.position.y
-							+ mesh_bounds.size.y * float(y_side),
-						mesh_bounds.position.z
-							+ mesh_bounds.size.z * float(z_side)
+						mesh_bounds.position.x + mesh_bounds.size.x * float(x_side),
+						mesh_bounds.position.y + mesh_bounds.size.y * float(y_side),
+						mesh_bounds.position.z + mesh_bounds.size.z * float(z_side)
 					)
 
-					var world_corner: Vector3 = (
-						mesh_transform * corner
-					)
+					var world_corner: Vector3 = mesh_transform * corner
 
-					var local_corner: Vector3 = (
-						door.to_local(world_corner)
-					)
+					var local_corner: Vector3 = door.to_local(world_corner)
 
 					if not found_mesh:
 						min_corner = local_corner
@@ -525,18 +431,9 @@ func _get_door_local_bounds(door: Node3D) -> Dictionary:
 						max_corner = max_corner.max(local_corner)
 
 	if not found_mesh:
-		return {
-			"found": false,
-			"aabb": AABB()
-		}
+		return {"found": false, "aabb": AABB()}
 
-	return {
-		"found": true,
-		"aabb": AABB(
-			min_corner,
-			max_corner - min_corner
-		)
-	}
+	return {"found": true, "aabb": AABB(min_corner, max_corner - min_corner)}
 
 
 func _collect_meshes(node: Node, meshes: Array[Node]) -> void:
@@ -556,9 +453,7 @@ func _find_visual(target_name: String) -> Node:
 	var scene_root := get_tree().current_scene
 
 	if scene_root != null:
-		found_node = scene_root.find_child(
-			target_name, true, false
-		)
+		found_node = scene_root.find_child(target_name, true, false)
 
 		if found_node != null:
 			return found_node
@@ -567,10 +462,7 @@ func _find_visual(target_name: String) -> Node:
 	return null
 
 
-func _activate_visual(
-	target_name: String,
-	glow_color: Color
-) -> void:
+func _activate_visual(target_name: String, glow_color: Color) -> void:
 	var target := _find_visual(target_name)
 
 	if target == null:
@@ -579,10 +471,7 @@ func _activate_visual(
 	_activate_node_and_children(target, glow_color)
 
 
-func _activate_node_and_children(
-	node: Node,
-	glow_color: Color
-) -> void:
+func _activate_node_and_children(node: Node, glow_color: Color) -> void:
 	if node is VisualInstance3D:
 		(node as VisualInstance3D).visible = true
 
@@ -591,34 +480,23 @@ func _activate_node_and_children(
 		var surface_count := 0
 
 		if mesh_instance.mesh != null:
-			surface_count = (
-				mesh_instance.mesh.get_surface_count()
-			)
+			surface_count = (mesh_instance.mesh.get_surface_count())
 
 		for surface_index in range(surface_count):
-			var active_material := (
-				mesh_instance.get_active_material(surface_index)
-			)
+			var active_material := mesh_instance.get_active_material(surface_index)
 
 			if active_material is StandardMaterial3D:
-				var glowing_material := (
-					active_material.duplicate()
-					as StandardMaterial3D
-				)
+				var glowing_material := active_material.duplicate() as StandardMaterial3D
 
 				glowing_material.emission_enabled = true
 				glowing_material.emission = glow_color
 				glowing_material.emission_energy_multiplier = 2.0
 
-				mesh_instance.set_surface_override_material(
-					surface_index,
-					glowing_material
-				)
+				mesh_instance.set_surface_override_material(surface_index, glowing_material)
 
 		if mesh_instance.material_override is StandardMaterial3D:
 			var glowing_override := (
-				mesh_instance.material_override.duplicate()
-				as StandardMaterial3D
+				mesh_instance.material_override.duplicate() as StandardMaterial3D
 			)
 
 			glowing_override.emission_enabled = true

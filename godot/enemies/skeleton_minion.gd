@@ -1,4 +1,3 @@
-
 extends CharacterBody3D
 
 signal health_changed(current_health, maximum_health)
@@ -61,10 +60,10 @@ var attack_animations: Array[String] = [
 	"Rig_Medium_CombatMelee/Melee_Dualwield_Attack_Stab"
 ]
 
-
 # ============================================================
 # READY
 # ============================================================
+
 
 func _ready() -> void:
 	randomize()
@@ -138,6 +137,7 @@ func _ready() -> void:
 # SPAWN VISUAL SCALING
 # ============================================================
 
+
 func apply_spawn_scale() -> void:
 	if spawn_scale_applied:
 		return
@@ -160,6 +160,7 @@ func apply_spawn_scale() -> void:
 # VISUAL / PHYSICS SYNCHRONIZATION
 # ============================================================
 
+
 func _process(_delta: float) -> void:
 	if not is_instance_valid(visual_model):
 		return
@@ -169,7 +170,9 @@ func _process(_delta: float) -> void:
 
 	visual_model.global_position = desired_visual_transform.origin
 
-	visual_model.global_rotation = desired_visual_transform.basis.get_euler() + Vector3(0.0, PI, 0.0)
+	visual_model.global_rotation = (
+		desired_visual_transform.basis.get_euler() + Vector3(0.0, PI, 0.0)
+	)
 
 	global_transform = body_world_transform
 
@@ -177,6 +180,7 @@ func _process(_delta: float) -> void:
 # ============================================================
 # ANIMATION
 # ============================================================
+
 
 func play_animation(animation_name: String) -> void:
 	if animation_player == null:
@@ -194,6 +198,7 @@ func play_animation(animation_name: String) -> void:
 # ============================================================
 # COLLISION MANAGEMENT
 # ============================================================
+
 
 func disable_death_collision() -> void:
 	# Immediately remove the physics body from collisions.
@@ -224,6 +229,7 @@ func _disable_collision_shapes(node: Node) -> void:
 # ============================================================
 # MAIN LOOP
 # ============================================================
+
 
 func _physics_process(delta: float) -> void:
 	if is_dying:
@@ -360,6 +366,7 @@ func _physics_process(delta: float) -> void:
 # PLAYER TARGETING
 # ============================================================
 
+
 func is_player_dead(player: Node) -> bool:
 	if not is_instance_valid(player):
 		return true
@@ -398,6 +405,7 @@ func get_closest_player():
 # ATTACKING
 # ============================================================
 
+
 func attack() -> void:
 	if not is_instance_valid(target_player):
 		return
@@ -423,6 +431,7 @@ func attack() -> void:
 # ============================================================
 # DAMAGE
 # ============================================================
+
 
 func take_damage(amount: float) -> void:
 	if is_dying or amount <= 0.0:
@@ -455,6 +464,7 @@ func take_damage(amount: float) -> void:
 # REMOVE GATE GROUP FROM MINION AND PARENT WRAPPERS
 # ============================================================
 
+
 func remove_from_gate_group_hierarchy() -> void:
 	var current_node: Node = self
 
@@ -469,6 +479,7 @@ func remove_from_gate_group_hierarchy() -> void:
 # ============================================================
 # DEATH
 # ============================================================
+
 
 func die() -> void:
 	if is_dying:
@@ -538,6 +549,7 @@ func remove_minion_visual() -> void:
 # MESH / FADE
 # ============================================================
 
+
 func find_meshes(node: Node) -> void:
 	for child in node.get_children():
 		if child is MeshInstance3D:
@@ -573,6 +585,7 @@ func set_fade(amount: float) -> void:
 # ============================================================
 # ACTIVATION
 # ============================================================
+
 
 func start_awakening(apply_small_scale: bool) -> void:
 	print("MINION ACTIVATION REQUESTED. Small scale: ", apply_small_scale)
@@ -630,6 +643,7 @@ func wake_up() -> void:
 # ============================================================
 # FIGHT AREA
 # ============================================================
+
 
 func _on_fight_area_body_entered(body: Node3D) -> void:
 	print("\n========== FIGHT AREA TRIGGERED ==========")

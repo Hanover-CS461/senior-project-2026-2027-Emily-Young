@@ -1,4 +1,3 @@
-
 extends Area3D
 
 @export var speed: float = 18.0
@@ -18,11 +17,7 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 
 
-func setup(
-	new_direction: Vector3,
-	new_damage: float,
-	new_speed: float
-) -> void:
+func setup(new_direction: Vector3, new_damage: float, new_speed: float) -> void:
 	direction = new_direction.normalized()
 	damage = new_damage
 	speed = new_speed
@@ -49,10 +44,7 @@ func _physics_process(delta: float) -> void:
 	var next_position := global_position + direction * speed * delta
 
 	# Check for walls between the current and next position.
-	var query := PhysicsRayQueryParameters3D.create(
-		global_position,
-		next_position
-	)
+	var query := PhysicsRayQueryParameters3D.create(global_position, next_position)
 
 	query.collision_mask = wall_collision_mask
 	query.exclude = [get_rid()]

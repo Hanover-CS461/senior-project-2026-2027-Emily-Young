@@ -1,4 +1,3 @@
-
 extends Node3D
 
 # ============================================================
@@ -22,7 +21,6 @@ extends Node3D
 @export var float_height: float = 0.1
 @export var float_speed: float = 2.0
 
-
 # ============================================================
 # VARIABLES
 # ============================================================
@@ -40,10 +38,10 @@ var original_emblem_position: Vector3
 var elapsed_time: float = 0.0
 var activated: bool = false
 
-
 # ============================================================
 # READY
 # ============================================================
+
 
 func _ready() -> void:
 	add_to_group("checkpoints")
@@ -69,17 +67,13 @@ func _ready() -> void:
 	create_detection_area()
 	refresh_visual()
 
-	print(
-		"Checkpoint ready: ",
-		name,
-		" | Activated: ",
-		activated
-	)
+	print("Checkpoint ready: ", name, " | Activated: ", activated)
 
 
 # ============================================================
 # CHECKPOINT ID
 # ============================================================
+
 
 func get_checkpoint_id() -> StringName:
 	if checkpoint_id != &"":
@@ -92,6 +86,7 @@ func get_checkpoint_id() -> StringName:
 # PROCESS
 # ============================================================
 
+
 func _process(delta: float) -> void:
 	elapsed_time += delta
 
@@ -101,8 +96,7 @@ func _process(delta: float) -> void:
 
 		if float_emblem:
 			emblem.position.y = (
-				original_emblem_position.y
-				+ sin(elapsed_time * float_speed) * float_height
+				original_emblem_position.y + sin(elapsed_time * float_speed) * float_height
 			)
 
 	if activated:
@@ -124,6 +118,7 @@ func _process(delta: float) -> void:
 # ============================================================
 # DETECTION AREA
 # ============================================================
+
 
 func create_detection_area() -> void:
 	detection_area = Area3D.new()
@@ -168,22 +163,17 @@ func _on_body_exited(body: Node3D) -> void:
 
 
 func is_player(body: Node) -> bool:
-	return (
-		body.is_in_group("player1")
-		or body.is_in_group("player2")
-	)
+	return body.is_in_group("player1") or body.is_in_group("player2")
 
 
 func is_player_in_range(player: Node3D) -> bool:
-	return (
-		is_instance_valid(detection_area)
-		and detection_area.overlaps_body(player)
-	)
+	return is_instance_valid(detection_area) and detection_area.overlaps_body(player)
 
 
 # ============================================================
 # INPUT
 # ============================================================
+
 
 func player_interaction_pressed(player: Node3D) -> bool:
 	var keyboard_pressed: bool = false
@@ -218,6 +208,7 @@ func player_interaction_pressed(player: Node3D) -> bool:
 # PLAYER INTERACTION
 # ============================================================
 
+
 func handle_player_interaction(player: Node3D) -> void:
 	if activated or not is_instance_valid(player):
 		return
@@ -237,11 +228,7 @@ func handle_player_interaction(player: Node3D) -> void:
 	# The permanent checkpoint label shows who is ready.
 	refresh_visual()
 
-	print(
-		player.name,
-		" interacted with checkpoint: ",
-		name
-	)
+	print(player.name, " interacted with checkpoint: ", name)
 
 	if both_players_interacted():
 		activate_checkpoint()
@@ -271,6 +258,7 @@ func both_players_interacted() -> bool:
 # ACTIVATE CHECKPOINT
 # ============================================================
 
+
 func activate_checkpoint() -> void:
 	if activated:
 		return
@@ -298,17 +286,9 @@ func activate_checkpoint() -> void:
 		return
 
 	# Remember which checkpoint was activated.
-	game_manager.set(
-		"active_checkpoint_id",
-		get_checkpoint_id()
-	)
+	game_manager.set("active_checkpoint_id", get_checkpoint_id())
 
-	game_manager.call(
-		"activate_checkpoint",
-		player1,
-		player2,
-		respawn_point
-	)
+	game_manager.call("activate_checkpoint", player1, player2, respawn_point)
 
 	activated = true
 
@@ -324,6 +304,7 @@ func activate_checkpoint() -> void:
 # ============================================================
 # VISUALS
 # ============================================================
+
 
 func refresh_visual() -> void:
 	if is_instance_valid(label):
@@ -344,6 +325,7 @@ func refresh_visual() -> void:
 # ============================================================
 # NOTIFICATIONS
 # ============================================================
+
 
 func show_player_message(player: Node, message: String) -> void:
 	if not is_instance_valid(player):
@@ -368,20 +350,8 @@ func show_player_message(player: Node, message: String) -> void:
 
 	tween.set_parallel(true)
 
-	tween.tween_property(
-		popup_label,
-		"position:y",
-		1.0,
-		2.0
-	)
+	tween.tween_property(popup_label, "position:y", 1.0, 2.0)
 
-	tween.tween_property(
-		popup_label,
-		"modulate:a",
-		0.0,
-		2.0
-	).set_delay(0.8)
+	tween.tween_property(popup_label, "modulate:a", 0.0, 2.0).set_delay(0.8)
 
-	tween.chain().tween_callback(
-		popup_label.queue_free
-	)
+	tween.chain().tween_callback(popup_label.queue_free)

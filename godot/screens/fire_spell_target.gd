@@ -1,4 +1,3 @@
-
 extends Area3D
 
 @export var fire_station_path: NodePath = ^"../FireInteraction"
@@ -13,8 +12,7 @@ func _ready() -> void:
 
 	if fire_station == null:
 		push_warning(
-			"FireSpellTarget could not find FireInteraction. "
-			+ "Check fire_station_path."
+			"FireSpellTarget could not find FireInteraction. " + "Check fire_station_path."
 		)
 	else:
 		print("DEBUG: Fire spell target ready.")
@@ -30,6 +28,4 @@ func receive_spell(spell_name: String) -> void:
 	if fire_station.has_method("ignite_from_spell"):
 		fire_station.ignite_from_spell(spell_name)
 	else:
-		push_warning(
-			"FireInteraction does not have ignite_from_spell()."
-		)
+		push_warning("FireInteraction does not have ignite_from_spell().")

@@ -1,4 +1,3 @@
-
 extends Node3D
 
 @export var open_height: float = 3.0
@@ -31,28 +30,20 @@ func _process(delta: float) -> void:
 				print("Living Rogue enemies remaining: ", living_rogues.size())
 
 	if gate_open:
-		var target_position: Vector3 = starting_position + Vector3(
-			0.0,
-			open_height,
-			0.0
-		)
+		var target_position: Vector3 = starting_position + Vector3(0.0, open_height, 0.0)
 
-		position = position.lerp(
-			target_position,
-			open_speed * delta
-		)
+		position = position.lerp(target_position, open_speed * delta)
 
 
 # ==========================================
 # FIND LIVING ROGUES
 # ==========================================
 
+
 func get_living_rogues() -> Array[Node]:
 	var living_rogues: Array[Node] = []
 
-	var rogue_nodes: Array[Node] = (
-		get_tree().get_nodes_in_group("rogue_room")
-	)
+	var rogue_nodes: Array[Node] = get_tree().get_nodes_in_group("rogue_room")
 
 	for rogue in rogue_nodes:
 		if not is_instance_valid(rogue):
@@ -75,17 +66,14 @@ func get_living_rogues() -> Array[Node]:
 # PLAYER REVIVAL
 # ==========================================
 
+
 func revive_dead_players() -> void:
 	var players: Array[Node] = get_tree().get_nodes_in_group("players")
 
 	if players.is_empty():
-		players.append_array(
-			get_tree().get_nodes_in_group("player1")
-		)
+		players.append_array(get_tree().get_nodes_in_group("player1"))
 
-		players.append_array(
-			get_tree().get_nodes_in_group("player2")
-		)
+		players.append_array(get_tree().get_nodes_in_group("player2"))
 
 	var revived_any_player: bool = false
 

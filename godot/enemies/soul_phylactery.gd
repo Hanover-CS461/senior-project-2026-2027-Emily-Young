@@ -12,7 +12,7 @@ signal destroyed
 var max_health := 90.0
 var health := 90.0
 var tint := Color(1.0, 0.62, 0.2)
-var world_size := 1.0          ## 1.0 = about 1.1 m tall crystal
+var world_size := 1.0  ## 1.0 = about 1.1 m tall crystal
 
 var _gem: Node3D
 var _ring: MeshInstance3D
@@ -61,7 +61,7 @@ func _ready() -> void:
 		_mats.append(m)
 		mi.position = Vector3(0, cone_h * 0.5, 0)
 		if i == 1:
-			mi.rotation.x = PI                    # flipped cone = bipyramid
+			mi.rotation.x = PI  # flipped cone = bipyramid
 			mi.position = Vector3(0, -cone_h * 0.5, 0)
 		_gem.add_child(mi)
 
@@ -99,7 +99,7 @@ func _process(delta: float) -> void:
 	_ring.position.y = -0.25 * world_size
 	_flash = maxf(0.0, _flash - delta * 4.0)
 	var hp_f := health / maxf(max_health, 0.001)
-	var energy := 2.0 + 2.0 * (1.0 - hp_f) + _flash * 5.0     # glows angrier as it weakens
+	var energy := 2.0 + 2.0 * (1.0 - hp_f) + _flash * 5.0  # glows angrier as it weakens
 	for m in _mats:
 		m.emission_energy_multiplier = energy
 	_light.light_energy = 1.6 + _flash * 3.0 + 0.3 * sin(_t * 5.0)
@@ -126,11 +126,24 @@ func take_damage(amount: Variant = 1.0, _a: Variant = null, _b: Variant = null) 
 		_shatter()
 
 
-func apply_damage(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void: take_damage(a, b, c)
-func damage(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void: take_damage(a, b, c)
-func hurt(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void: take_damage(a, b, c)
-func hit(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void: take_damage(a, b, c)
-func receive_damage(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void: take_damage(a, b, c)
+func apply_damage(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void:
+	take_damage(a, b, c)
+
+
+func damage(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void:
+	take_damage(a, b, c)
+
+
+func hurt(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void:
+	take_damage(a, b, c)
+
+
+func hit(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void:
+	take_damage(a, b, c)
+
+
+func receive_damage(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void:
+	take_damage(a, b, c)
 
 
 ## Silent removal (used when Veyl wins the race and reassembles).

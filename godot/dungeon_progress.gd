@@ -1,4 +1,3 @@
-
 extends Node
 ## Autoload this as "DungeonProgress" (Project Settings > Globals > Autoload).
 ##
@@ -18,21 +17,36 @@ const SAVE_PATH := "user://dungeon_progress.cfg"
 ## boss_resurrections (extra lives for the boss), reward (gold/xp multiplier).
 const DIFFICULTIES := [
 	{
-		"id": "normal", "name": "Normal", "color": Color(0.55, 0.85, 0.6),
-		"enemy_health": 1.0, "enemy_damage": 1.0, "boss_health": 1.0,
-		"boss_resurrections": 0, "reward": 1.0,
+		"id": "normal",
+		"name": "Normal",
+		"color": Color(0.55, 0.85, 0.6),
+		"enemy_health": 1.0,
+		"enemy_damage": 1.0,
+		"boss_health": 1.0,
+		"boss_resurrections": 0,
+		"reward": 1.0,
 		"blurb": "The Sanctum as the Archivists left it. A fair fight for fresh delvers.",
 	},
 	{
-		"id": "hard", "name": "Hard", "color": Color(1.0, 0.72, 0.3),
-		"enemy_health": 1.5, "enemy_damage": 1.25, "boss_health": 1.5,
-		"boss_resurrections": 0, "reward": 1.5,
+		"id": "hard",
+		"name": "Hard",
+		"color": Color(1.0, 0.72, 0.3),
+		"enemy_health": 1.5,
+		"enemy_damage": 1.25,
+		"boss_health": 1.5,
+		"boss_resurrections": 0,
+		"reward": 1.5,
 		"blurb": "The dead hit harder and take more killing. Veyl's ward holds longer.",
 	},
 	{
-		"id": "nightmare", "name": "Nightmare", "color": Color(1.0, 0.3, 0.25),
-		"enemy_health": 2.2, "enemy_damage": 1.6, "boss_health": 2.4,
-		"boss_resurrections": 1, "reward": 2.5,
+		"id": "nightmare",
+		"name": "Nightmare",
+		"color": Color(1.0, 0.3, 0.25),
+		"enemy_health": 2.2,
+		"enemy_damage": 1.6,
+		"boss_health": 2.4,
+		"boss_resurrections": 1,
+		"reward": 2.5,
 		"blurb": "The Sanctum remembers every intruder. Veyl rises one extra time.",
 	},
 ]
@@ -47,8 +61,10 @@ const DUNGEONS := [
 		"available": true,
 		"requires": "",
 		"scene": "",
-		"story": "Beneath Virelune lies a vault the old Archivists locked with four pylons - Seal, Fire, Ice and Heal. They meant to keep something in. Now the dead stir behind the gates, and the Hollow Magister Ossuarch Veyl waits at the heart of the Sanctum, bound to a soul he refuses to lose.",
-		"objectives": [
+		"story":
+		"Beneath Virelune lies a vault the old Archivists locked with four pylons - Seal, Fire, Ice and Heal. They meant to keep something in. Now the dead stir behind the gates, and the Hollow Magister Ossuarch Veyl waits at the heart of the Sanctum, bound to a soul he refuses to lose.",
+		"objectives":
+		[
 			"Break through the Minion Den",
 			"Solve the Ancient Seal to open the way",
 			"Cut down the Rogue's Gallery",
@@ -84,9 +100,9 @@ const DUNGEONS := [
 	},
 ]
 
-var _clears := {}        # "dungeon_id:difficulty" -> {"clears": int, "best": float seconds}
-var _scene_paths := {}   # dungeon_id -> res:// path (set by QuestMasterUI)
-var _run := {}           # the run currently in progress (empty when none)
+var _clears := {}  # "dungeon_id:difficulty" -> {"clears": int, "best": float seconds}
+var _scene_paths := {}  # dungeon_id -> res:// path (set by QuestMasterUI)
+var _run := {}  # the run currently in progress (empty when none)
 
 
 func _ready() -> void:
@@ -166,7 +182,10 @@ func lock_reason(id: String) -> String:
 	if req != "":
 		var parts := req.split(":")
 		var need := get_dungeon(parts[0])
-		return "Clear %s on %s to unlock." % [need.get("name", "?"), DIFFICULTIES[int(parts[1])]["name"]]
+		return (
+			"Clear %s on %s to unlock."
+			% [need.get("name", "?"), DIFFICULTIES[int(parts[1])]["name"]]
+		)
 	return ""
 
 
@@ -253,8 +272,12 @@ func record_clear() -> Dictionary:
 	progress_changed.emit()
 	run_completed.emit(id, diff, first)
 	return {
-		"dungeon": id, "difficulty": String(DIFFICULTIES[diff]["name"]),
-		"first_clear": first, "time": secs, "rewards": rewards, "unlocked": unlocked,
+		"dungeon": id,
+		"difficulty": String(DIFFICULTIES[diff]["name"]),
+		"first_clear": first,
+		"time": secs,
+		"rewards": rewards,
+		"unlocked": unlocked,
 	}
 
 

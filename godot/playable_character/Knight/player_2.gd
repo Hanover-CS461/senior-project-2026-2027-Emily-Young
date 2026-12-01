@@ -95,16 +95,14 @@ func _ready() -> void:
 		):
 			find_ice_shrine()
 
-		if (
-			is_instance_valid(water_inlet_interaction)
-			and is_instance_valid(lever_interaction)
-		):
+		if is_instance_valid(water_inlet_interaction) and is_instance_valid(lever_interaction):
 			break
 
 		await get_tree().create_timer(0.5, true, false, true).timeout
 
 
 # HEALTH UI REFRESH
+
 
 func update_health_bar() -> void:
 	# Placeholder for your health UI.
@@ -115,13 +113,9 @@ func update_health_bar() -> void:
 
 # COMBINED KEYBOARD + ARDUINO INPUT
 
+
 func get_combined_movement() -> Vector2:
-	var keyboard: Vector2 = Input.get_vector(
-		"p2_left",
-		"p2_right",
-		"p2_forward",
-		"p2_backward"
-	)
+	var keyboard: Vector2 = Input.get_vector("p2_left", "p2_right", "p2_forward", "p2_backward")
 
 	var controller: Vector2 = Vector2.ZERO
 
@@ -138,10 +132,14 @@ func get_combined_movement() -> Vector2:
 
 func get_combined_look() -> Vector2:
 	var keyboard_look: Vector2 = Vector2(
-		float(Input.is_action_pressed("p2_look_right"))
-			- float(Input.is_action_pressed("p2_look_left")),
-		float(Input.is_action_pressed("p2_look_down"))
+		(
+			float(Input.is_action_pressed("p2_look_right"))
+			- float(Input.is_action_pressed("p2_look_left"))
+		),
+		(
+			float(Input.is_action_pressed("p2_look_down"))
 			- float(Input.is_action_pressed("p2_look_up"))
+		)
 	)
 
 	var controller_look: Vector2 = Vector2.ZERO
@@ -192,17 +190,14 @@ func is_dodge_requested() -> bool:
 
 # FIND ICE SHRINE
 
+
 func find_ice_shrine() -> void:
 	var root: Node = get_tree().root
 
-	var found_node: Node = root.find_child(
-		"WaterInletInteraction", true, false
-	)
+	var found_node: Node = root.find_child("WaterInletInteraction", true, false)
 
 	if found_node == null:
-		found_node = root.find_child(
-			"IceShrineInteraction", true, false
-		)
+		found_node = root.find_child("IceShrineInteraction", true, false)
 
 	if found_node == null:
 		return
@@ -218,9 +213,7 @@ func find_ice_shrine() -> void:
 	if shrine_parent == null:
 		return
 
-	var lever_node: Node = shrine_parent.find_child(
-		"LeverInteraction", true, false
-	)
+	var lever_node: Node = shrine_parent.find_child("LeverInteraction", true, false)
 
 	if lever_node == null:
 		push_warning("Knight: Could not find LeverInteraction.")
@@ -249,13 +242,9 @@ func find_ice_shrine() -> void:
 	if puzzle_room == null:
 		puzzle_room = shrine_parent
 
-	channel_inlet = puzzle_room.find_child(
-		"Channel_Inlet", true, false
-	) as Node3D
+	channel_inlet = puzzle_room.find_child("Channel_Inlet", true, false) as Node3D
 
-	ice_lever_handle = puzzle_room.find_child(
-		"Ice_Lever_Handle", true, false
-	) as Node3D
+	ice_lever_handle = puzzle_room.find_child("Ice_Lever_Handle", true, false) as Node3D
 
 	if is_instance_valid(ice_lever_handle):
 		print("Knight: Ice lever handle found.")
@@ -269,10 +258,9 @@ func find_ice_shrine() -> void:
 
 # INTERACTION INPUT
 
+
 func interaction_just_pressed() -> bool:
-	var keyboard_pressed: bool = Input.is_action_just_pressed(
-		"p2_interact"
-	)
+	var keyboard_pressed: bool = Input.is_action_just_pressed("p2_interact")
 
 	if not is_instance_valid(arduino_knight):
 		return keyboard_pressed
@@ -317,8 +305,7 @@ func handle_interaction() -> void:
 	)
 
 	var inside_lever_area: bool = (
-		lever_interaction.monitoring
-		and lever_interaction.get_overlapping_bodies().has(self)
+		lever_interaction.monitoring and lever_interaction.get_overlapping_bodies().has(self)
 	)
 
 	if inside_water_area:
@@ -365,6 +352,7 @@ func handle_interaction() -> void:
 
 
 # ICE LEVER
+
 
 func start_lever_pull() -> void:
 	if is_pulling_lever:
@@ -423,21 +411,14 @@ func update_lever_pull(delta: float) -> void:
 	elif joystick.y > LEVER_JOYSTICK_DEADZONE:
 		lever_current_angle += LEVER_MOVEMENT_SPEED * delta
 
-	lever_current_angle = clampf(
-		lever_current_angle, 0.0, LEVER_PULL_ANGLE
-	)
+	lever_current_angle = clampf(lever_current_angle, 0.0, LEVER_PULL_ANGLE)
 
 	var axis: Vector3 = LEVER_ROTATION_AXIS.normalized()
 
 	if axis.length_squared() > 0.0:
 		ice_lever_handle.transform.basis = (
 			lever_start_basis
-			* Basis(
-				axis,
-				deg_to_rad(
-					lever_current_angle * LEVER_ROTATION_DIRECTION
-				)
-			)
+			* Basis(axis, deg_to_rad(lever_current_angle * LEVER_ROTATION_DIRECTION))
 		)
 
 	if lever_current_angle >= LEVER_PULL_ANGLE:
@@ -456,20 +437,12 @@ func finish_lever_pull() -> void:
 		if axis.length_squared() > 0.0:
 			ice_lever_handle.transform.basis = (
 				lever_start_basis
-				* Basis(
-					axis,
-					deg_to_rad(
-						LEVER_PULL_ANGLE * LEVER_ROTATION_DIRECTION
-					)
-				)
+				* Basis(axis, deg_to_rad(LEVER_PULL_ANGLE * LEVER_ROTATION_DIRECTION))
 			)
 
 	is_pulling_lever = false
 
-	if (
-		is_instance_valid(ice_shrine)
-		and ice_shrine.has_method("pull_lever")
-	):
+	if is_instance_valid(ice_shrine) and ice_shrine.has_method("pull_lever"):
 		ice_shrine.call("pull_lever")
 		print("Knight: Lever reached 120 degrees. Ice Shrine completed!")
 	else:
@@ -481,14 +454,13 @@ func finish_lever_pull() -> void:
 
 # ANIMATION HELPER
 
+
 func play_animation(animation_name: String) -> void:
 	if is_pulling_lever or is_operating_fire_gear:
 		return
 
 	if not animation_player.has_animation(animation_name):
-		push_warning(
-			"Knight: Animation not found: " + animation_name
-		)
+		push_warning("Knight: Animation not found: " + animation_name)
 		current_animation = ""
 		return
 
@@ -498,6 +470,7 @@ func play_animation(animation_name: String) -> void:
 
 
 # STATIONARY MODE
+
 
 func hold_player_in_place(delta: float) -> void:
 	velocity.x = 0.0
@@ -512,6 +485,7 @@ func hold_player_in_place(delta: float) -> void:
 
 
 # MAIN PHYSICS
+
 
 func _physics_process(delta: float) -> void:
 	if get_tree().paused:
@@ -532,8 +506,10 @@ func _physics_process(delta: float) -> void:
 	if is_hit:
 		if (
 			animation_player.current_animation != HIT_ANIMATION
-			or animation_player.current_animation_position
+			or (
+				animation_player.current_animation_position
 				>= animation_player.current_animation_length - 0.05
+			)
 		):
 			is_hit = false
 			current_animation = ""
@@ -609,13 +585,7 @@ func _physics_process(delta: float) -> void:
 
 	var shield_held: bool = is_shield_held()
 
-	if (
-		shield_held
-		and not is_attacking
-		and not is_jumping
-		and not is_landing
-		and not is_hit
-	):
+	if shield_held and not is_attacking and not is_jumping and not is_landing and not is_hit:
 		if not is_shielding:
 			is_shielding = true
 			shield_starting = true
@@ -671,10 +641,7 @@ func _physics_process(delta: float) -> void:
 		controller_attack = arduino_knight.attack_pressed
 
 	if (
-		(
-			Input.is_action_just_pressed("p2_attack")
-			or controller_attack
-		)
+		(Input.is_action_just_pressed("p2_attack") or controller_attack)
 		and attack_timer <= 0.0
 		and not is_attacking
 		and not is_hit
@@ -703,9 +670,7 @@ func _physics_process(delta: float) -> void:
 				continue
 
 			var enemy_node: Node3D = enemy as Node3D
-			var distance: float = global_position.distance_to(
-				enemy_node.global_position
-			)
+			var distance: float = global_position.distance_to(enemy_node.global_position)
 
 			if distance <= attack_range and enemy.has_method("take_damage"):
 				# Burning enemies take +25%, frozen enemies +50% (shatter).
@@ -735,13 +700,9 @@ func _physics_process(delta: float) -> void:
 	if look.length() > 0.0:
 		rotate_y(-look.x * CAMERA_SENSITIVITY * delta)
 
-		camera_pivot.rotate_x(
-			look.y * VERTICAL_CAMERA_SENSITIVITY * delta
-		)
+		camera_pivot.rotate_x(look.y * VERTICAL_CAMERA_SENSITIVITY * delta)
 
-		camera_pivot.rotation.x = clampf(
-			camera_pivot.rotation.x, -0.4, 0.4
-		)
+		camera_pivot.rotation.x = clampf(camera_pivot.rotation.x, -0.4, 0.4)
 
 	if not is_on_floor():
 		velocity += get_gravity() * delta
@@ -764,13 +725,7 @@ func _physics_process(delta: float) -> void:
 			jump_requested = true
 			arduino_knight.jump_pressed = false
 
-	if (
-		jump_requested
-		and is_on_floor()
-		and not is_landing
-		and not is_shielding
-		and not is_hit
-	):
+	if jump_requested and is_on_floor() and not is_landing and not is_shielding and not is_hit:
 		velocity.y = JUMP_VELOCITY
 		is_jumping = true
 		play_animation("Rig_Medium_MovementBasic/Jump_Start")
@@ -782,12 +737,7 @@ func _physics_process(delta: float) -> void:
 			velocity.x = direction.x * RUN_SPEED
 			velocity.z = direction.z * RUN_SPEED
 
-			if (
-				not is_jumping
-				and not is_landing
-				and not is_shielding
-				and not is_hit
-			):
+			if not is_jumping and not is_landing and not is_shielding and not is_hit:
 				if joystick.y < -0.15:
 					play_animation("Rig_Medium_MovementBasic/Running_B")
 				else:
@@ -796,12 +746,7 @@ func _physics_process(delta: float) -> void:
 			velocity.x = direction.x * WALK_SPEED
 			velocity.z = direction.z * WALK_SPEED
 
-			if (
-				not is_jumping
-				and not is_landing
-				and not is_shielding
-				and not is_hit
-			):
+			if not is_jumping and not is_landing and not is_shielding and not is_hit:
 				if joystick.y < -0.15:
 					play_animation("Rig_Medium_MovementBasic/Walking_B")
 				else:
@@ -810,12 +755,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 
-		if (
-			not is_jumping
-			and not is_landing
-			and not is_shielding
-			and not is_hit
-		):
+		if not is_jumping and not is_landing and not is_shielding and not is_hit:
 			play_animation(IDLE_ANIMATION)
 
 	move_and_slide()
@@ -840,6 +780,7 @@ func _physics_process(delta: float) -> void:
 
 # DODGE
 
+
 func start_dodge() -> void:
 	is_dodging = true
 	dodge_timer = DODGE_DURATION
@@ -860,6 +801,7 @@ func start_dodge() -> void:
 
 
 # FIRE GEAR MODE
+
 
 func set_near_fire_gear(is_near: bool) -> void:
 	near_fire_gear = is_near
@@ -887,10 +829,7 @@ func start_fire_gear_mode() -> void:
 		animation_player.play(FIRE_GEAR_ANIMATION)
 		current_animation = FIRE_GEAR_ANIMATION
 	else:
-		push_warning(
-			"Knight: Fire Gear animation not found: "
-			+ FIRE_GEAR_ANIMATION
-		)
+		push_warning("Knight: Fire Gear animation not found: " + FIRE_GEAR_ANIMATION)
 
 	print("Knight: Started operating the Fire Gear.")
 
@@ -921,6 +860,7 @@ func stop_fire_gear_mode() -> void:
 
 # COMBAT
 
+
 func attack() -> void:
 	is_attacking = true
 
@@ -931,12 +871,7 @@ func attack() -> void:
 
 
 func take_damage(amount: int) -> void:
-	if (
-		is_dead
-		or is_pulling_lever
-		or is_operating_fire_gear
-		or amount <= 0
-	):
+	if is_dead or is_pulling_lever or is_operating_fire_gear or amount <= 0:
 		return
 
 	if is_shielding:
@@ -950,10 +885,7 @@ func take_damage(amount: int) -> void:
 			current_animation = SHIELD_HIT_ANIMATION
 			print("Knight blocks the incoming hit!")
 		else:
-			push_warning(
-				"Knight: Shield hit animation not found: "
-				+ SHIELD_HIT_ANIMATION
-			)
+			push_warning("Knight: Shield hit animation not found: " + SHIELD_HIT_ANIMATION)
 
 		return
 
@@ -1005,9 +937,7 @@ func take_damage(amount: int) -> void:
 	else:
 		is_hit = false
 		current_animation = ""
-		push_warning(
-			"Knight: Hit animation not found: " + HIT_ANIMATION
-		)
+		push_warning("Knight: Hit animation not found: " + HIT_ANIMATION)
 
 
 # Notify the shared manager so it can check whether both players are dead.
@@ -1015,20 +945,17 @@ func _notify_game_manager_of_death() -> void:
 	var game_manager: Node = get_node_or_null("/root/GameManager")
 
 	if game_manager == null:
-		push_warning(
-			"Knight died, but /root/GameManager was not found."
-		)
+		push_warning("Knight died, but /root/GameManager was not found.")
 		return
 
 	if game_manager.has_method("check_team_wipe"):
 		game_manager.call_deferred("check_team_wipe")
 	else:
-		push_warning(
-			"GameManager does not have check_team_wipe()."
-		)
+		push_warning("GameManager does not have check_team_wipe().")
 
 
 # REVIVE
+
 
 func revive(spawn_position: Vector3) -> void:
 	# Do not check is_dead here.
@@ -1065,10 +992,4 @@ func revive(spawn_position: Vector3) -> void:
 
 	update_health_bar()
 
-	print(
-		"Player 2 revived with ",
-		health,
-		"/",
-		max_health,
-		" health!"
-	)
+	print("Player 2 revived with ", health, "/", max_health, " health!")

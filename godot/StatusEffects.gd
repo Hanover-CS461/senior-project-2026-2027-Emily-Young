@@ -19,16 +19,16 @@ const NODE_NAME := "StatusEffects"
 # ---------------- TUNING ----------------
 const BURN_DURATION := 4.0
 const BURN_TICK := 0.5
-const BURN_DAMAGE_PER_TICK := 3.0      # 8 ticks x 3 = 24 total over a full burn
+const BURN_DAMAGE_PER_TICK := 3.0  # 8 ticks x 3 = 24 total over a full burn
 
 const SLOW_DURATION := 4.0
-const SLOW_SPEED_MULT := 0.45          # moves at 45% speed while slowed
+const SLOW_SPEED_MULT := 0.45  # moves at 45% speed while slowed
 
 const FREEZE_DURATION := 2.5
-const FREEZE_IMMUNITY := 4.0           # extra seconds after thawing before it can freeze again
+const FREEZE_IMMUNITY := 4.0  # extra seconds after thawing before it can freeze again
 
-const BURNING_DAMAGE_MULT := 1.25      # melee / spell damage multiplier vs burning
-const FROZEN_DAMAGE_MULT := 1.5        # ...and vs frozen (shatter)
+const BURNING_DAMAGE_MULT := 1.25  # melee / spell damage multiplier vs burning
+const FROZEN_DAMAGE_MULT := 1.5  # ...and vs frozen (shatter)
 
 ## Ice douses flames and fire melts frost.
 static var elements_cancel: bool = true
@@ -62,10 +62,10 @@ var _size: Vector3 = Vector3(0.8, 1.8, 0.8)
 var _center_y: float = 0.9
 var _time: float = 0.0
 
-
 # ============================================================
 # STATIC API
 # ============================================================
+
 
 static func get_for(target: Node) -> StatusEffects:
 	if target == null or not is_instance_valid(target):
@@ -100,6 +100,7 @@ static func get_damage_multiplier(target: Node) -> float:
 # ============================================================
 # SETUP
 # ============================================================
+
 
 func _ready() -> void:
 	enemy = get_parent() as Node3D
@@ -152,9 +153,7 @@ func _find_animation_player() -> AnimationPlayer:
 		return ap as AnimationPlayer
 
 	if _visual_root != null:
-		var found := _visual_root.find_child(
-			"AnimationPlayer", true, false
-		) as AnimationPlayer
+		var found := _visual_root.find_child("AnimationPlayer", true, false) as AnimationPlayer
 
 		if found != null:
 			return found
@@ -207,16 +206,13 @@ func _ensure_bounds() -> void:
 		clampf(merged.size.z, 0.4, 3.0)
 	)
 
-	_center_y = clampf(
-		merged.get_center().y - _visual_root.global_position.y,
-		0.2,
-		2.5
-	)
+	_center_y = clampf(merged.get_center().y - _visual_root.global_position.y, 0.2, 2.5)
 
 
 # ============================================================
 # QUERIES
 # ============================================================
+
 
 func is_burning() -> bool:
 	return burn_time > 0.0
@@ -257,6 +253,7 @@ func _dead() -> bool:
 # APPLYING EFFECTS
 # ============================================================
 
+
 func ignite(duration: float = BURN_DURATION) -> void:
 	if _dead():
 		return
@@ -287,10 +284,7 @@ func chill(duration: float = SLOW_DURATION) -> void:
 	if elements_cancel and burn_time > 0.0:
 		burn_time = 0.0
 
-	var can_freeze: bool = (
-		not enemy.is_in_group("boss")
-		and _freeze_immunity <= 0.0
-	)
+	var can_freeze: bool = not enemy.is_in_group("boss") and _freeze_immunity <= 0.0
 
 	if slow_time > 0.0 and can_freeze:
 		_freeze()
@@ -351,6 +345,7 @@ func _clear_all() -> void:
 # PER FRAME
 # ============================================================
 
+
 func _process(delta: float) -> void:
 	if not is_instance_valid(enemy):
 		return
@@ -359,12 +354,7 @@ func _process(delta: float) -> void:
 		_clear_all()
 		return
 
-	if (
-		burn_time <= 0.0
-		and slow_time <= 0.0
-		and freeze_time <= 0.0
-		and _freeze_immunity <= 0.0
-	):
+	if burn_time <= 0.0 and slow_time <= 0.0 and freeze_time <= 0.0 and _freeze_immunity <= 0.0:
 		return
 
 	_time += delta
@@ -406,14 +396,13 @@ func _process(delta: float) -> void:
 	_update_overlay_color()
 
 	if is_instance_valid(_fire_light):
-		_fire_light.light_energy = (
-			1.1 + 0.35 * sin(_time * 18.0) + randf() * 0.15
-		)
+		_fire_light.light_energy = (1.1 + 0.35 * sin(_time * 18.0) + randf() * 0.15)
 
 
 # ============================================================
 # STATE -> SPEED + VISUALS
 # ============================================================
+
 
 func _refresh() -> void:
 	_apply_speed()
@@ -439,9 +428,7 @@ func _apply_speed() -> void:
 
 
 func _apply_visuals() -> void:
-	var any_effect: bool = (
-		burn_time > 0.0 or slow_time > 0.0 or freeze_time > 0.0
-	)
+	var any_effect: bool = burn_time > 0.0 or slow_time > 0.0 or freeze_time > 0.0
 
 	if not any_effect:
 		_clear_visuals()
@@ -482,6 +469,7 @@ func _clear_visuals() -> void:
 
 # ---------------- tint overlay ----------------
 
+
 func _apply_overlay() -> void:
 	if _overlay == null:
 		_overlay = StandardMaterial3D.new()
@@ -515,6 +503,7 @@ func _update_overlay_color() -> void:
 
 # ---------------- fx root ----------------
 
+
 func _ensure_fx_root() -> void:
 	if is_instance_valid(_fx_root):
 		return
@@ -528,9 +517,7 @@ func _follow_fx() -> void:
 	if not is_instance_valid(_fx_root) or not is_instance_valid(_visual_root):
 		return
 
-	_fx_root.global_position = (
-		_visual_root.global_position + Vector3(0.0, _center_y, 0.0)
-	)
+	_fx_root.global_position = (_visual_root.global_position + Vector3(0.0, _center_y, 0.0))
 
 
 func _retire_particles(particles: Node) -> void:
@@ -550,6 +537,7 @@ func _retire_particles(particles: Node) -> void:
 
 
 # ---------------- fire ----------------
+
 
 func _set_fire_fx(on: bool) -> void:
 	if on:
@@ -612,6 +600,7 @@ func _set_fire_fx(on: bool) -> void:
 
 
 # ---------------- frost ----------------
+
 
 func _set_frost_fx(on: bool) -> void:
 	if on:
@@ -679,9 +668,13 @@ func _set_ice_block(on: bool) -> void:
 		_fx_root.add_child(block)
 		_ice_block = block
 
-		block.create_tween().tween_property(
-			block, "scale", Vector3.ONE, 0.15
-		).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		(
+			block
+			. create_tween()
+			. tween_property(block, "scale", Vector3.ONE, 0.15)
+			. set_trans(Tween.TRANS_BACK)
+			. set_ease(Tween.EASE_OUT)
+		)
 	else:
 		_shatter_block()
 

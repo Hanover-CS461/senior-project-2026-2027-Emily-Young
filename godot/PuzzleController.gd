@@ -1,4 +1,3 @@
-
 extends Node3D
 
 signal station_completed(station_name: String)
@@ -6,18 +5,10 @@ signal station_state_changed(station_name: String, state: int)
 signal seal_completed
 signal gate_unlocked
 
-
-enum StationState {
-	INACTIVE,
-	IN_PROGRESS,
-	COMPLETE
-}
-
+enum StationState { INACTIVE, IN_PROGRESS, COMPLETE }
 
 var station_states: Dictionary = {
-	"fire": StationState.INACTIVE,
-	"ice": StationState.INACTIVE,
-	"heal": StationState.INACTIVE
+	"fire": StationState.INACTIVE, "ice": StationState.INACTIVE, "heal": StationState.INACTIVE
 }
 
 var seal_is_complete: bool = false
@@ -34,6 +25,7 @@ func _ready() -> void:
 # ==========================================
 # STATION STATE
 # ==========================================
+
 
 func get_station_state(station_name: String) -> int:
 	var key := station_name.to_lower()
@@ -92,6 +84,7 @@ func complete_station(station_name: String) -> void:
 # THREEFOLD SEAL
 # ==========================================
 
+
 func _check_all_stations() -> void:
 	if seal_is_complete:
 		return
@@ -117,14 +110,13 @@ func complete_seal() -> void:
 # ANCIENT GATE
 # ==========================================
 
+
 func unlock_gate() -> void:
 	if gate_is_unlocked:
 		return
 
 	if not seal_is_complete:
-		push_warning(
-			"The Ancient Gate cannot unlock before the Threefold Seal."
-		)
+		push_warning("The Ancient Gate cannot unlock before the Threefold Seal.")
 		return
 
 	gate_is_unlocked = true

@@ -1,4 +1,3 @@
-
 extends Node3D
 
 # ============================================================
@@ -6,8 +5,7 @@ extends Node3D
 # ============================================================
 
 @export_group("Upgrade")
-@export_enum("Vitality", "Power")
-var upgrade_type: String = "Vitality"
+@export_enum("Vitality", "Power") var upgrade_type: String = "Vitality"
 
 @export_group("Upgrade Settings")
 @export var max_health_bonus: float = 50.0
@@ -24,25 +22,15 @@ var upgrade_type: String = "Vitality"
 @export var float_height: float = 0.12
 @export var float_speed: float = 2.0
 
-
 # ============================================================
 # UPGRADE PROPERTY NAMES
 # ============================================================
 
 const MAX_HEALTH_NAMES: Array[String] = [
-	"max_health",
-	"max_hp",
-	"health_max",
-	"maxHealth",
-	"MAX_HEALTH"
+	"max_health", "max_hp", "health_max", "maxHealth", "MAX_HEALTH"
 ]
 
-const HEALTH_NAMES: Array[String] = [
-	"health",
-	"hp",
-	"current_health",
-	"current_hp"
-]
+const HEALTH_NAMES: Array[String] = ["health", "hp", "current_health", "current_hp"]
 
 const DAMAGE_NAMES: Array[String] = [
 	"damage",
@@ -56,12 +44,8 @@ const DAMAGE_NAMES: Array[String] = [
 ]
 
 const REFRESH_METHODS: Array[String] = [
-	"update_health_bar",
-	"update_health_ui",
-	"update_ui",
-	"refresh_health"
+	"update_health_bar", "update_health_ui", "update_ui", "refresh_health"
 ]
-
 
 # ============================================================
 # VARIABLES
@@ -82,10 +66,10 @@ var base_label: String = ""
 var elapsed_time: float = 0.0
 var all_done: bool = false
 
-
 # ============================================================
 # READY
 # ============================================================
+
 
 func _ready() -> void:
 	add_to_group("upgrade_pads")
@@ -109,44 +93,30 @@ func _ready() -> void:
 	create_detection_area()
 	refresh_visual()
 
-	print(
-		"Upgrade pedestal ready: ",
-		name,
-		" | Type: ",
-		upgrade_type
-	)
+	print("Upgrade pedestal ready: ", name, " | Type: ", upgrade_type)
 
 
 # ============================================================
 # AUTOMATIC UPGRADE TYPE
 # ============================================================
 
+
 func configure_upgrade_type_from_name() -> void:
 	var pedestal_name: String = name.to_lower()
 
-	if (
-		pedestal_name.contains("attack")
-		or pedestal_name.contains("power")
-	):
+	if pedestal_name.contains("attack") or pedestal_name.contains("power"):
 		upgrade_type = "Power"
 
-	elif (
-		pedestal_name.contains("health")
-		or pedestal_name.contains("vitality")
-	):
+	elif pedestal_name.contains("health") or pedestal_name.contains("vitality"):
 		upgrade_type = "Vitality"
 
-	print(
-		"Pedestal ",
-		name,
-		" configured as ",
-		upgrade_type
-	)
+	print("Pedestal ", name, " configured as ", upgrade_type)
 
 
 # ============================================================
 # PROCESS
 # ============================================================
+
 
 func _process(delta: float) -> void:
 	elapsed_time += delta
@@ -157,8 +127,7 @@ func _process(delta: float) -> void:
 
 		if float_emblem:
 			emblem.position.y = (
-				original_emblem_position.y
-				+ sin(elapsed_time * float_speed) * float_height
+				original_emblem_position.y + sin(elapsed_time * float_speed) * float_height
 			)
 
 	# Only the closest pedestal handles each player's interaction.
@@ -179,6 +148,7 @@ func _process(delta: float) -> void:
 # ============================================================
 # DETECTION AREA
 # ============================================================
+
 
 func create_detection_area() -> void:
 	detection_area = Area3D.new()
@@ -216,10 +186,7 @@ func _on_body_exited(body: Node3D) -> void:
 
 
 func is_player(body: Node) -> bool:
-	return (
-		body.is_in_group("player1")
-		or body.is_in_group("player2")
-	)
+	return body.is_in_group("player1") or body.is_in_group("player2")
 
 
 func is_player_in_range(player: Node3D) -> bool:
@@ -260,6 +227,7 @@ func is_nearest_pedestal_for_player(player: Node3D) -> bool:
 # INPUT
 # ============================================================
 
+
 func player_interaction_pressed(player: Node3D) -> bool:
 	var keyboard_pressed: bool = false
 	var arduino: Node = null
@@ -293,6 +261,7 @@ func player_interaction_pressed(player: Node3D) -> bool:
 # CHOOSING
 # ============================================================
 
+
 func handle_player_interaction(player: Node3D) -> bool:
 	if not is_instance_valid(player):
 		return false
@@ -301,11 +270,7 @@ func handle_player_interaction(player: Node3D) -> bool:
 		return false
 
 	if has_chosen(player):
-		popup(
-			player,
-			"ALREADY CHOSEN",
-			Color(0.7, 0.7, 0.7)
-		)
+		popup(player, "ALREADY CHOSEN", Color(0.7, 0.7, 0.7))
 		return false
 
 	claim(player)
@@ -344,12 +309,7 @@ func claim(player: Node3D) -> void:
 
 	apply_upgrade(player)
 
-	print(
-		player.name,
-		" selected the ",
-		upgrade_type,
-		" upgrade!"
-	)
+	print(player.name, " selected the ", upgrade_type, " upgrade!")
 
 	for pad in get_tree().get_nodes_in_group("upgrade_pads"):
 		if is_instance_valid(pad) and pad.has_method("refresh_visual"):
@@ -360,6 +320,7 @@ func claim(player: Node3D) -> void:
 # APPLY UPGRADES
 # ============================================================
 
+
 func apply_upgrade(player: Node3D) -> void:
 	match upgrade_type:
 		"Vitality":
@@ -369,38 +330,25 @@ func apply_upgrade(player: Node3D) -> void:
 			apply_power(player)
 
 		_:
-			push_warning(
-				"Unknown upgrade type on " + name
-			)
+			push_warning("Unknown upgrade type on " + name)
 
 
 # ============================================================
 # VITALITY
 # ============================================================
 
-func apply_vitality(player: Node) -> void:
-	var max_prop: String = find_property(
-		player,
-		MAX_HEALTH_NAMES
-	)
 
-	var health_prop: String = find_property(
-		player,
-		HEALTH_NAMES
-	)
+func apply_vitality(player: Node) -> void:
+	var max_prop: String = find_property(player, MAX_HEALTH_NAMES)
+
+	var health_prop: String = find_property(player, HEALTH_NAMES)
 
 	if max_prop == "":
 		push_warning(
-			"Vitality upgrade: "
-			+ player.name
-			+ " does not have a maximum health property."
+			"Vitality upgrade: " + player.name + " does not have a maximum health property."
 		)
 
-		popup(
-			player,
-			"MAX HEALTH PROPERTY MISSING",
-			Color(1.0, 0.4, 0.45)
-		)
+		popup(player, "MAX HEALTH PROPERTY MISSING", Color(1.0, 0.4, 0.45))
 		return
 
 	var old_max = player.get(max_prop)
@@ -411,41 +359,26 @@ func apply_vitality(player: Node) -> void:
 
 	var new_max: float = float(old_max) + max_health_bonus
 
-	player.set(
-		max_prop,
-		cast_like(old_max, new_max)
-	)
+	player.set(max_prop, cast_like(old_max, new_max))
 
 	# Restore the player to their new maximum health.
 	if health_prop != "":
 		var old_health = player.get(health_prop)
 
 		if old_health is int or old_health is float:
-			player.set(
-				health_prop,
-				cast_like(old_health, new_max)
-			)
+			player.set(health_prop, cast_like(old_health, new_max))
 
 	notify_player(player)
 
-	print(
-		player.name,
-		" maximum health increased from ",
-		old_max,
-		" to ",
-		new_max
-	)
+	print(player.name, " maximum health increased from ", old_max, " to ", new_max)
 
-	popup(
-		player,
-		"+%d MAX HEALTH" % int(max_health_bonus),
-		Color(1.0, 0.4, 0.45)
-	)
+	popup(player, "+%d MAX HEALTH" % int(max_health_bonus), Color(1.0, 0.4, 0.45))
 
 
 # ============================================================
 # POWER
 # ============================================================
+
 
 func apply_power(player: Node) -> void:
 	var boosted: int = 0
@@ -455,50 +388,29 @@ func apply_power(player: Node) -> void:
 			var old_value = player.get(property_name)
 
 			if old_value is int or old_value is float:
-				var new_value: float = (
-					float(old_value) * damage_multiplier
-				)
+				var new_value: float = float(old_value) * damage_multiplier
 
-				player.set(
-					property_name,
-					cast_like(old_value, new_value)
-				)
+				player.set(property_name, cast_like(old_value, new_value))
 
 				boosted += 1
 
 	if boosted == 0:
-		push_warning(
-			"Power upgrade: No compatible damage property found on "
-			+ player.name
-		)
+		push_warning("Power upgrade: No compatible damage property found on " + player.name)
 
-		popup(
-			player,
-			"NO DAMAGE PROPERTY FOUND",
-			Color(1.0, 0.4, 0.45)
-		)
+		popup(player, "NO DAMAGE PROPERTY FOUND", Color(1.0, 0.4, 0.45))
 		return
 
-	var bonus_percent: int = int(
-		round((damage_multiplier - 1.0) * 100.0)
-	)
+	var bonus_percent: int = int(round((damage_multiplier - 1.0) * 100.0))
 
-	print(
-		player.name,
-		" received the Power upgrade. Properties boosted: ",
-		boosted
-	)
+	print(player.name, " received the Power upgrade. Properties boosted: ", boosted)
 
-	popup(
-		player,
-		"+%d%% DAMAGE" % bonus_percent,
-		Color(1.0, 0.7, 0.25)
-	)
+	popup(player, "+%d%% DAMAGE" % bonus_percent, Color(1.0, 0.7, 0.25))
 
 
 # ============================================================
 # PROPERTY HELPERS
 # ============================================================
+
 
 func property_exists(object: Object, property_name: String) -> bool:
 	for property_info in object.get_property_list():
@@ -533,11 +445,8 @@ func notify_player(player: Node) -> void:
 # FLOATING POP-UP NOTIFICATIONS
 # ============================================================
 
-func popup(
-	player: Node,
-	message: String,
-	color: Color
-) -> void:
+
+func popup(player: Node, message: String, color: Color) -> void:
 	var popup_label := Label3D.new()
 
 	popup_label.text = message
@@ -556,28 +465,17 @@ func popup(
 
 	tween.set_parallel(true)
 
-	tween.tween_property(
-		popup_label,
-		"position:y",
-		1.6,
-		2.0
-	)
+	tween.tween_property(popup_label, "position:y", 1.6, 2.0)
 
-	tween.tween_property(
-		popup_label,
-		"modulate:a",
-		0.0,
-		2.0
-	).set_delay(0.8)
+	tween.tween_property(popup_label, "modulate:a", 0.0, 2.0).set_delay(0.8)
 
-	tween.chain().tween_callback(
-		popup_label.queue_free
-	)
+	tween.chain().tween_callback(popup_label.queue_free)
 
 
 # ============================================================
 # PEDESTAL LABEL
 # ============================================================
+
 
 func player_name_from_id(player_id: int) -> String:
 	for player in get_tree().get_nodes_in_group("player1"):
@@ -601,9 +499,7 @@ func update_label() -> void:
 		var names: Array[String] = []
 
 		for player_id in claimed.keys():
-			names.append(
-				player_name_from_id(int(player_id))
-			)
+			names.append(player_name_from_id(int(player_id)))
 
 		text += "\nTaken: " + ", ".join(names)
 
@@ -613,6 +509,7 @@ func update_label() -> void:
 # ============================================================
 # REFRESH PEDESTAL VISUALS
 # ============================================================
+
 
 func refresh_visual() -> void:
 	update_label()
@@ -637,10 +534,7 @@ func refresh_visual() -> void:
 		for player_id in pad_claimed.keys():
 			chosen_players[player_id] = true
 
-	if (
-		not total_players.is_empty()
-		and chosen_players.size() >= total_players.size()
-	):
+	if not total_players.is_empty() and chosen_players.size() >= total_players.size():
 		all_done = true
 
 		if is_instance_valid(glow):

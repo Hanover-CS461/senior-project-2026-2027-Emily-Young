@@ -1,4 +1,3 @@
-
 extends Node3D
 
 @export var open_height: float = 3.0
@@ -50,21 +49,15 @@ func _process(delta: float) -> void:
 			open_gate()
 
 	if gate_open:
-		var target_position: Vector3 = starting_position + Vector3(
-			0.0,
-			open_height,
-			0.0
-		)
+		var target_position: Vector3 = starting_position + Vector3(0.0, open_height, 0.0)
 
-		gate_bars.position = gate_bars.position.lerp(
-			target_position,
-			minf(1.0, open_speed * delta)
-		)
+		gate_bars.position = gate_bars.position.lerp(target_position, minf(1.0, open_speed * delta))
 
 
 # ==========================================
 # OPEN GATE
 # ==========================================
+
 
 func open_gate() -> void:
 	if gate_open:
@@ -84,6 +77,7 @@ func open_gate() -> void:
 # DEBUG
 # ==========================================
 
+
 func print_gate_minions() -> void:
 	var minions = get_tree().get_nodes_in_group("gate_minions")
 
@@ -100,17 +94,14 @@ func print_gate_minions() -> void:
 # PLAYER REVIVAL
 # ==========================================
 
+
 func revive_dead_players() -> void:
 	var players: Array[Node] = get_tree().get_nodes_in_group("players")
 
 	if players.is_empty():
-		players.append_array(
-			get_tree().get_nodes_in_group("player_1")
-		)
+		players.append_array(get_tree().get_nodes_in_group("player_1"))
 
-		players.append_array(
-			get_tree().get_nodes_in_group("player_2")
-		)
+		players.append_array(get_tree().get_nodes_in_group("player_2"))
 
 	var revived_any_player: bool = false
 

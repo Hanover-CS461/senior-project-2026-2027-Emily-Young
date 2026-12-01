@@ -1,4 +1,3 @@
-
 class_name VictoryScreen
 extends CanvasLayer
 ## Dungeon cleared screen.
@@ -90,10 +89,7 @@ func _process(delta: float) -> void:
 	if not _showing:
 		return
 
-	_menu_nav_cooldown = maxf(
-		0.0,
-		_menu_nav_cooldown - delta
-	)
+	_menu_nav_cooldown = maxf(0.0, _menu_nav_cooldown - delta)
 
 	# Either player's movement stick can navigate the shared menu.
 	var mage_move: Vector2 = PlayerInput.get_move(1)
@@ -101,15 +97,9 @@ func _process(delta: float) -> void:
 
 	var vertical := 0.0
 
-	if (
-		mage_move.y < -menu_navigation_dead_zone
-		or knight_move.y < -menu_navigation_dead_zone
-	):
+	if mage_move.y < -menu_navigation_dead_zone or knight_move.y < -menu_navigation_dead_zone:
 		vertical = -1.0
-	elif (
-		mage_move.y > menu_navigation_dead_zone
-		or knight_move.y > menu_navigation_dead_zone
-	):
+	elif mage_move.y > menu_navigation_dead_zone or knight_move.y > menu_navigation_dead_zone:
 		vertical = 1.0
 
 	if vertical != 0.0 and _menu_nav_cooldown <= 0.0:
@@ -149,6 +139,7 @@ func _input(event: InputEvent) -> void:
 # BOSS CONNECTION
 # ============================================================
 
+
 func _connect_boss() -> void:
 	await get_tree().process_frame
 
@@ -159,9 +150,10 @@ func _connect_boss() -> void:
 
 	if boss == null:
 		push_warning(
-			"VictoryScreen: No boss found in group '%s'. "
-			% boss_group
-			+ "Check that the boss joins this group."
+			(
+				"VictoryScreen: No boss found in group '%s'. " % boss_group
+				+ "Check that the boss joins this group."
+			)
 		)
 		return
 
@@ -177,9 +169,7 @@ func _connect_boss() -> void:
 		if not boss.is_connected("defeated", defeated_callback):
 			boss.connect("defeated", defeated_callback)
 	else:
-		push_warning(
-			"VictoryScreen: The boss was found, but it has no 'defeated' signal."
-		)
+		push_warning("VictoryScreen: The boss was found, but it has no 'defeated' signal.")
 
 
 func _on_fight_started() -> void:
@@ -194,10 +184,7 @@ func _on_boss_defeated() -> void:
 
 	_defeat_pending = true
 
-	await get_tree().create_timer(
-		maxf(0.0, delay_after_defeat),
-		true
-	).timeout
+	await get_tree().create_timer(maxf(0.0, delay_after_defeat), true).timeout
 
 	if not is_inside_tree():
 		return
@@ -209,6 +196,7 @@ func _on_boss_defeated() -> void:
 # PUBLIC API
 # ============================================================
 
+
 func show_screen(extra_text: String = "") -> void:
 	if _showing:
 		return
@@ -219,21 +207,13 @@ func show_screen(extra_text: String = "") -> void:
 	var lines: Array[String] = []
 
 	if _fight_start_ms > 0:
-		var elapsed_seconds := int(
-			(Time.get_ticks_msec() - _fight_start_ms) / 1000.0
-		)
+		var elapsed_seconds := int((Time.get_ticks_msec() - _fight_start_ms) / 1000.0)
 
 		var elapsed_minutes := floori(float(elapsed_seconds) / 60.0)
 
-		lines.append(
-			"Boss fight time   %d:%02d"
-			% [elapsed_minutes, elapsed_seconds % 60]
-		)
+		lines.append("Boss fight time   %d:%02d" % [elapsed_minutes, elapsed_seconds % 60])
 
-		lines.append(
-			"Resurrections endured   %d"
-			% _resurrections
-		)
+		lines.append("Resurrections endured   %d" % _resurrections)
 
 	if not extra_text.is_empty():
 		lines.append(extra_text)
@@ -259,19 +239,14 @@ func show_screen(extra_text: String = "") -> void:
 	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tween.set_parallel(true)
 
-	tween.tween_property(
-		_root,
-		"modulate:a",
-		1.0,
-		fade_time
-	)
+	tween.tween_property(_root, "modulate:a", 1.0, fade_time)
 
-	tween.tween_property(
-		_panel,
-		"scale",
-		Vector2.ONE,
-		fade_time
-	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	(
+		tween
+		. tween_property(_panel, "scale", Vector2.ONE, fade_time)
+		. set_trans(Tween.TRANS_BACK)
+		. set_ease(Tween.EASE_OUT)
+	)
 
 	tween.chain().tween_interval(0.5)
 	tween.tween_callback(_on_ready_for_input)
@@ -290,6 +265,7 @@ func hide_screen() -> void:
 # ============================================================
 # SHARED MENU NAVIGATION
 # ============================================================
+
 
 func _move_selection(_direction: int) -> void:
 	var focused := get_viewport().gui_get_focus_owner()
@@ -315,6 +291,7 @@ func _activate_selection() -> void:
 # BUTTONS
 # ============================================================
 
+
 func _on_ready_for_input() -> void:
 	if not is_inside_tree() or not _showing:
 		return
@@ -334,16 +311,16 @@ func _on_lobby() -> void:
 
 	if lobby_scene.is_empty():
 		push_warning(
-			"VictoryScreen: Set lobby_scene in the Inspector "
-			+ "before using the Return to Lobby button."
+			(
+				"VictoryScreen: Set lobby_scene in the Inspector "
+				+ "before using the Return to Lobby button."
+			)
 		)
 		hide_screen()
 		return
 
 	if clear_checkpoint_on_leave:
-		var checkpoint_manager := get_node_or_null(
-			"/root/CheckpointManager"
-		)
+		var checkpoint_manager := get_node_or_null("/root/CheckpointManager")
 
 		if checkpoint_manager != null:
 			if checkpoint_manager.has_method("clear"):
@@ -355,10 +332,7 @@ func _on_lobby() -> void:
 	var error := get_tree().change_scene_to_file(lobby_scene)
 
 	if error != OK:
-		push_error(
-			"VictoryScreen: Failed to load lobby scene. Error: %s"
-			% error
-		)
+		push_error("VictoryScreen: Failed to load lobby scene. Error: %s" % error)
 
 
 func _on_stay() -> void:
@@ -378,6 +352,7 @@ func _on_stay() -> void:
 # RETURN PORTAL SETUP
 # ============================================================
 
+
 func _activate_return_portal() -> void:
 	if _portal_active:
 		return
@@ -388,37 +363,23 @@ func _activate_return_portal() -> void:
 		push_warning("VictoryScreen: Cannot find the current scene.")
 		return
 
-	_portal_core = scene.find_child(
-		"Boss_Core",
-		true,
-		false
-	) as MeshInstance3D
+	_portal_core = scene.find_child("Boss_Core", true, false) as MeshInstance3D
 
 	if not is_instance_valid(_portal_core):
 		push_warning(
-			"VictoryScreen: Could not find Boss_Core. "
-			+ "The return portal could not be activated."
+			(
+				"VictoryScreen: Could not find Boss_Core. "
+				+ "The return portal could not be activated."
+			)
 		)
 		return
 
-	_portal_light = scene.find_child(
-		"Boss_Core_Light",
-		true,
-		false
-	) as OmniLight3D
+	_portal_light = scene.find_child("Boss_Core_Light", true, false) as OmniLight3D
 
 	_portal_rings.clear()
 
-	for ring_name in [
-		"Boss_Ring_Outer",
-		"Boss_Ring_Middle",
-		"Boss_Ring_Inner"
-	]:
-		var ring := scene.find_child(
-			ring_name,
-			true,
-			false
-		) as Node3D
+	for ring_name in ["Boss_Ring_Outer", "Boss_Ring_Middle", "Boss_Ring_Inner"]:
+		var ring := scene.find_child(ring_name, true, false) as Node3D
 
 		if is_instance_valid(ring):
 			_portal_rings.append(ring)
@@ -492,11 +453,7 @@ func _create_portal_label() -> void:
 	_portal_label.modulate = PORTAL_COLOR
 	_portal_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_portal_label.no_depth_test = true
-	_portal_label.position = Vector3(
-		0.0,
-		portal_label_height,
-		0.0
-	)
+	_portal_label.position = Vector3(0.0, portal_label_height, 0.0)
 	_portal_label.visible = false
 
 	_portal_core.add_child(_portal_label)
@@ -505,6 +462,7 @@ func _create_portal_label() -> void:
 # ============================================================
 # RETURN PORTAL DETECTION
 # ============================================================
+
 
 func _on_portal_body_entered(body: Node3D) -> void:
 	if not _is_portal_player(body):
@@ -522,10 +480,7 @@ func _on_portal_body_exited(body: Node3D) -> void:
 
 
 func _is_portal_player(player: Node) -> bool:
-	return (
-		player.is_in_group("player1")
-		or player.is_in_group("player2")
-	)
+	return player.is_in_group("player1") or player.is_in_group("player2")
 
 
 func _update_portal_label_visibility() -> void:
@@ -565,9 +520,7 @@ func _update_portal(delta: float) -> void:
 
 	if is_instance_valid(_portal_light):
 		_portal_light.light_color = PORTAL_COLOR
-		_portal_light.light_energy = (
-			2.2 + 0.4 * sin(Time.get_ticks_msec() / 350.0)
-		)
+		_portal_light.light_energy = (2.2 + 0.4 * sin(Time.get_ticks_msec() / 350.0))
 
 	# Keep the rings moving after Veyl is removed.
 	for i in range(_portal_rings.size()):
@@ -578,10 +531,7 @@ func _update_portal(delta: float) -> void:
 
 		var directions := [1.0, -1.3, 1.9]
 
-		ring.rotate_object_local(
-			Vector3.UP,
-			delta * portal_ring_speed * directions[i % 3]
-		)
+		ring.rotate_object_local(Vector3.UP, delta * portal_ring_speed * directions[i % 3])
 
 	# Either player can interact with the core.
 	for player in _portal_nearby_players.duplicate():
@@ -590,10 +540,7 @@ func _update_portal(delta: float) -> void:
 			continue
 
 		if player_interaction_pressed(player):
-			print(
-				player.name,
-				" reopened the Victory Screen."
-			)
+			print(player.name, " reopened the Victory Screen.")
 
 			show_screen()
 			return
@@ -602,6 +549,7 @@ func _update_portal(delta: float) -> void:
 # ============================================================
 # PORTAL INPUT
 # ============================================================
+
 
 func player_interaction_pressed(player: Node3D) -> bool:
 	var keyboard_pressed := false
@@ -636,6 +584,7 @@ func player_interaction_pressed(player: Node3D) -> bool:
 # UI CONSTRUCTION
 # ============================================================
 
+
 func _build_ui() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -652,16 +601,10 @@ func _build_ui() -> void:
 	_root.add_child(center)
 
 	_panel = PanelContainer.new()
-	_panel.add_theme_stylebox_override(
-		"panel",
-		_box(COL_PANEL, COL_GOLD.darkened(0.25), 3, 6, 44)
-	)
+	_panel.add_theme_stylebox_override("panel", _box(COL_PANEL, COL_GOLD.darkened(0.25), 3, 6, 44))
 	center.add_child(_panel)
 
-	_panel.resized.connect(
-		func():
-			_panel.pivot_offset = _panel.size * 0.5
-	)
+	_panel.resized.connect(func(): _panel.pivot_offset = _panel.size * 0.5)
 
 	var vb := VBoxContainer.new()
 	vb.custom_minimum_size = Vector2(500, 0)
@@ -669,10 +612,7 @@ func _build_ui() -> void:
 	_panel.add_child(vb)
 
 	_title = _label(title_text, 58, COL_GOLD)
-	_title.add_theme_color_override(
-		"font_shadow_color",
-		Color(0, 0, 0, 0.7)
-	)
+	_title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
 	_title.add_theme_constant_override("shadow_offset_y", 3)
 	vb.add_child(_title)
 
@@ -707,21 +647,16 @@ func _build_ui() -> void:
 # UI HELPERS
 # ============================================================
 
+
 func _label(text: String, size: int, color: Color) -> Label:
 	var label := Label.new()
 
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	label.add_theme_font_size_override(
-		"font_size",
-		size
-	)
+	label.add_theme_font_size_override("font_size", size)
 
-	label.add_theme_color_override(
-		"font_color",
-		color
-	)
+	label.add_theme_color_override("font_color", color)
 
 	return label
 
@@ -744,86 +679,37 @@ func _make_button(text: String) -> Button:
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_ALL
 
-	button.add_theme_font_size_override(
-		"font_size",
-		20
-	)
+	button.add_theme_font_size_override("font_size", 20)
 
 	var normal_bg := Color(0.07, 0.09, 0.13)
 	var hover_bg := Color(0.1, 0.14, 0.2)
 
-	button.add_theme_stylebox_override(
-		"normal",
-		_box(normal_bg, COL_BRONZE_DIM, 2, 4, 10)
-	)
+	button.add_theme_stylebox_override("normal", _box(normal_bg, COL_BRONZE_DIM, 2, 4, 10))
+
+	button.add_theme_stylebox_override("hover", _box(hover_bg, COL_GOLD, 3, 4, 10))
+
+	button.add_theme_stylebox_override("focus", _box(hover_bg, COL_CYAN, 3, 4, 10))
+
+	button.add_theme_stylebox_override("pressed", _box(Color(0.16, 0.14, 0.08), COL_GOLD, 3, 4, 10))
 
 	button.add_theme_stylebox_override(
-		"hover",
-		_box(hover_bg, COL_GOLD, 3, 4, 10)
+		"disabled", _box(Color(0.05, 0.06, 0.09), Color(0.2, 0.17, 0.12), 2, 4, 10)
 	)
 
-	button.add_theme_stylebox_override(
-		"focus",
-		_box(hover_bg, COL_CYAN, 3, 4, 10)
-	)
+	button.add_theme_color_override("font_color", COL_TEXT)
 
-	button.add_theme_stylebox_override(
-		"pressed",
-		_box(
-			Color(0.16, 0.14, 0.08),
-			COL_GOLD,
-			3,
-			4,
-			10
-		)
-	)
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
 
-	button.add_theme_stylebox_override(
-		"disabled",
-		_box(
-			Color(0.05, 0.06, 0.09),
-			Color(0.2, 0.17, 0.12),
-			2,
-			4,
-			10
-		)
-	)
+	button.add_theme_color_override("font_focus_color", Color.WHITE)
 
-	button.add_theme_color_override(
-		"font_color",
-		COL_TEXT
-	)
+	button.add_theme_color_override("font_pressed_color", Color.WHITE)
 
-	button.add_theme_color_override(
-		"font_hover_color",
-		Color.WHITE
-	)
-
-	button.add_theme_color_override(
-		"font_focus_color",
-		Color.WHITE
-	)
-
-	button.add_theme_color_override(
-		"font_pressed_color",
-		Color.WHITE
-	)
-
-	button.add_theme_color_override(
-		"font_disabled_color",
-		Color(0.35, 0.38, 0.42)
-	)
+	button.add_theme_color_override("font_disabled_color", Color(0.35, 0.38, 0.42))
 
 	return button
 
 
-func _box(
-	bg: Color,
-	border: Color,
-	border_w: int,
-	radius: int,
-	margin: int
-) -> StyleBoxFlat:
+func _box(bg: Color, border: Color, border_w: int, radius: int, margin: int) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 
 	style.bg_color = bg

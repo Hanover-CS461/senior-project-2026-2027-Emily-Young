@@ -1,4 +1,3 @@
-
 extends CharacterBody3D
 
 signal health_changed(current, maximum)
@@ -44,11 +43,7 @@ const ARROW_MODEL_CORRECTION: Vector3 = Vector3(PI / 2.0, 0.0, PI / 2.0)
 const RETREAT_STOP_DISTANCE: float = 3.0
 const APPROACH_STOP_DISTANCE: float = 6.5
 
-enum MovementState {
-	HOLD,
-	RETREAT,
-	APPROACH
-}
+enum MovementState { HOLD, RETREAT, APPROACH }
 
 var movement_state: MovementState = MovementState.HOLD
 
@@ -86,10 +81,10 @@ var aiming_animation: String = "Rig_Medium_CombatRanged/Ranged_2H_Aiming"
 var shoot_animation: String = "Rig_Medium_CombatRanged/Ranged_2H_Shoot"
 var reload_animation: String = "Rig_Medium_CombatRanged/Ranged_2H_Reload"
 
-
 # ============================================================
 # READY
 # ============================================================
+
 
 func _ready() -> void:
 	randomize()
@@ -114,9 +109,7 @@ func _ready() -> void:
 	model.visible = false
 	original_body_transform = transform
 
-	animation_player = model.find_child(
-		"AnimationPlayer", true, false
-	) as AnimationPlayer
+	animation_player = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 
 	if animation_player == null:
 		push_error("Skeleton Rogue: AnimationPlayer not found.")
@@ -150,6 +143,7 @@ func _ready() -> void:
 # MAGE SPAWN VISUAL SCALING
 # ============================================================
 
+
 func apply_spawn_scale() -> void:
 	if spawn_scale_applied:
 		return
@@ -175,6 +169,7 @@ func apply_spawn_scale() -> void:
 # LOADED ARROW POSITIONING
 # ============================================================
 
+
 func _process(_delta: float) -> void:
 	if not is_instance_valid(loaded_arrow):
 		return
@@ -193,6 +188,7 @@ func _process(_delta: float) -> void:
 # ============================================================
 # PHYSICS / MAIN LOOP
 # ============================================================
+
 
 func _physics_process(delta: float) -> void:
 	if is_dead:
@@ -271,10 +267,9 @@ func _physics_process(delta: float) -> void:
 # GRAVITY
 # ============================================================
 
+
 func apply_gravity(delta: float) -> void:
-	var gravity: float = float(
-		ProjectSettings.get_setting("physics/3d/default_gravity")
-	)
+	var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 
 	if is_on_floor():
 		if velocity.y < 0.0:
@@ -287,6 +282,7 @@ func apply_gravity(delta: float) -> void:
 # BODY / MODEL SYNCHRONIZATION
 # ============================================================
 
+
 func move_body_and_sync() -> void:
 	if is_dead:
 		return
@@ -295,9 +291,7 @@ func move_body_and_sync() -> void:
 
 	# Keep the body and parent in their original relationship.
 	if model != null:
-		var body_offset: Vector3 = (
-			model.global_transform.basis * original_body_transform.origin
-		)
+		var body_offset: Vector3 = model.global_transform.basis * original_body_transform.origin
 		model.global_position = global_position - body_offset
 		transform = original_body_transform
 
@@ -305,6 +299,7 @@ func move_body_and_sync() -> void:
 # ============================================================
 # FACING
 # ============================================================
+
 
 func face_player() -> void:
 	if not is_instance_valid(target_player):
@@ -327,6 +322,7 @@ func face_player() -> void:
 # PLAYER TARGETING
 # ============================================================
 
+
 func find_nearest_player() -> void:
 	var players: Array[Node] = get_tree().get_nodes_in_group("player1")
 	players.append_array(get_tree().get_nodes_in_group("player2"))
@@ -345,9 +341,7 @@ func find_nearest_player() -> void:
 			continue
 
 		var player_node: Node3D = player as Node3D
-		var distance: float = global_position.distance_to(
-			player_node.global_position
-		)
+		var distance: float = global_position.distance_to(player_node.global_position)
 
 		if distance < nearest_distance:
 			nearest_distance = distance
@@ -357,6 +351,7 @@ func find_nearest_player() -> void:
 # ============================================================
 # LOADED ARROW
 # ============================================================
+
 
 func create_loaded_arrow() -> void:
 	if is_instance_valid(loaded_arrow):
@@ -390,9 +385,7 @@ func create_loaded_arrow() -> void:
 	loaded_arrow.global_rotation = arrow_spawn.global_rotation
 	loaded_arrow.scale = Vector3.ONE
 
-	loaded_arrow_model = loaded_arrow.get_node_or_null(
-		"ArrowModel"
-	) as Node3D
+	loaded_arrow_model = loaded_arrow.get_node_or_null("ArrowModel") as Node3D
 
 	if is_instance_valid(loaded_arrow_model):
 		loaded_arrow_model.rotation = ARROW_MODEL_CORRECTION
@@ -416,6 +409,7 @@ func remove_loaded_arrow() -> void:
 # ============================================================
 # ATTACKING
 # ============================================================
+
 
 func start_attack() -> void:
 	if not can_attack or is_attacking or is_dead:
@@ -481,9 +475,7 @@ func start_attack() -> void:
 		return
 
 	if animation_player.has_animation(reload_animation):
-		var reload_duration: float = animation_player.get_animation(
-			reload_animation
-		).length
+		var reload_duration: float = animation_player.get_animation(reload_animation).length
 
 		play_animation(reload_animation)
 		await get_tree().create_timer(reload_duration).timeout
@@ -522,8 +514,8 @@ func shoot_arrow() -> void:
 	arrow.scale = Vector3.ONE
 
 	var direction: Vector3 = (
-		target_player.global_position - arrow_spawn.global_position
-	).normalized()
+		(target_player.global_position - arrow_spawn.global_position).normalized()
+	)
 
 	if arrow.has_method("setup"):
 		arrow.setup(direction, attack_damage, arrow_speed)
@@ -547,6 +539,7 @@ func finish_attack() -> void:
 # ACTIVATION / WAKING
 # ============================================================
 
+
 # Natural FightArea activation calls wake_up() directly.
 # It does not apply the Mage spawn scale.
 func wake_up() -> void:
@@ -559,9 +552,7 @@ func wake_up() -> void:
 	model.visible = true
 
 	if animation_player.has_animation(spawn_animation):
-		var spawn_duration: float = animation_player.get_animation(
-			spawn_animation
-		).length
+		var spawn_duration: float = animation_player.get_animation(spawn_animation).length
 
 		play_animation(spawn_animation)
 		await get_tree().create_timer(spawn_duration).timeout
@@ -596,6 +587,7 @@ func _on_fight_area_body_entered(body: Node3D) -> void:
 # DAMAGE
 # ============================================================
 
+
 func take_damage(amount: float) -> void:
 	if is_dead or amount <= 0.0:
 		return
@@ -628,9 +620,7 @@ func flinch() -> void:
 	remove_loaded_arrow()
 
 	if animation_player.has_animation(hit_animation):
-		var hit_duration: float = animation_player.get_animation(
-			hit_animation
-		).length
+		var hit_duration: float = animation_player.get_animation(hit_animation).length
 
 		play_animation(hit_animation)
 		await get_tree().create_timer(hit_duration).timeout
@@ -646,6 +636,7 @@ func flinch() -> void:
 # ============================================================
 # DEATH COLLISION
 # ============================================================
+
 
 func disable_death_collision() -> void:
 	# Remove the CharacterBody3D from all physics collisions.
@@ -678,6 +669,7 @@ func _disable_collision_shapes(node: Node) -> void:
 # DEATH
 # ============================================================
 
+
 func die() -> void:
 	if is_dead:
 		return
@@ -703,9 +695,7 @@ func die() -> void:
 	died.emit(self)
 
 	if animation_player.has_animation(death_animation):
-		var death_duration: float = animation_player.get_animation(
-			death_animation
-		).length
+		var death_duration: float = animation_player.get_animation(death_animation).length
 
 		play_animation(death_animation)
 		await get_tree().create_timer(death_duration).timeout
@@ -717,6 +707,7 @@ func die() -> void:
 # ============================================================
 # MESH COLLECTION
 # ============================================================
+
 
 func find_visual_meshes(node: Node) -> void:
 	for child in node.get_children():
@@ -730,6 +721,7 @@ func find_visual_meshes(node: Node) -> void:
 # ============================================================
 # FADE OUT
 # ============================================================
+
 
 func fade_out() -> void:
 	if visual_meshes.is_empty():
@@ -748,10 +740,7 @@ func fade_out() -> void:
 
 			var material_copy := original_material.duplicate() as Material
 
-			mesh.set_surface_override_material(
-				surface_index,
-				material_copy
-			)
+			mesh.set_surface_override_material(surface_index, material_copy)
 
 			if material_copy is BaseMaterial3D:
 				material_copy.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -770,12 +759,7 @@ func fade_out() -> void:
 				var final_color: Color = material.albedo_color
 				final_color.a = 0.0
 
-				tween.tween_property(
-					material,
-					"albedo_color",
-					final_color,
-					fade_time
-				)
+				tween.tween_property(material, "albedo_color", final_color, fade_time)
 
 	await tween.finished
 	queue_free()
@@ -784,6 +768,7 @@ func fade_out() -> void:
 # ============================================================
 # ANIMATION
 # ============================================================
+
 
 func play_animation(animation_name: String) -> void:
 	if animation_player == null:

@@ -1,4 +1,3 @@
-
 extends Node3D
 
 @export var minimum_distance: float = 0.0
@@ -95,9 +94,7 @@ func _process(delta: float) -> void:
 	# Release Control to cast.
 	# ----------------------------------------
 
-	var keyboard_aiming: bool = Input.is_action_pressed(
-		"mage_cast_spell"
-	)
+	var keyboard_aiming: bool = Input.is_action_pressed("mage_cast_spell")
 
 	if keyboard_aiming:
 		if not keyboard_was_aiming:
@@ -109,11 +106,7 @@ func _process(delta: float) -> void:
 		visible = true
 
 		keyboard_aim_distance += keyboard_aim_distance_speed * delta
-		keyboard_aim_distance = clampf(
-			keyboard_aim_distance,
-			minimum_distance,
-			maximum_distance
-		)
+		keyboard_aim_distance = clampf(keyboard_aim_distance, minimum_distance, maximum_distance)
 
 		_update_aim_visuals(keyboard_aim_distance)
 		return
@@ -149,17 +142,9 @@ func _process(delta: float) -> void:
 		is_charging = true
 		visible = true
 
-		var amount: float = clampf(
-			(0.95 - slider_value) / 0.95,
-			0.0,
-			1.0
-		)
+		var amount: float = clampf((0.95 - slider_value) / 0.95, 0.0, 1.0)
 
-		var distance: float = lerpf(
-			minimum_distance,
-			maximum_distance,
-			amount
-		)
+		var distance: float = lerpf(minimum_distance, maximum_distance, amount)
 
 		_update_aim_visuals(distance)
 
@@ -182,9 +167,7 @@ func _update_aim_visuals(distance: float) -> void:
 
 	position = Vector3(0.0, 0.0, distance)
 
-	var pulse: float = 1.0 + sin(
-		Time.get_ticks_msec() * 0.005
-	) * 0.08
+	var pulse: float = 1.0 + sin(Time.get_ticks_msec() * 0.005) * 0.08
 
 	circle.scale = Vector3(pulse, 1.0, pulse)
 
@@ -220,10 +203,7 @@ func cast_spell() -> void:
 		_finish_spellcasting()
 		return
 
-	var target_position: Vector3 = (
-		circle.global_position
-		+ global_transform.basis.z * 0.5
-	)
+	var target_position: Vector3 = circle.global_position + global_transform.basis.z * 0.5
 
 	var projectile: Node = projectile_scene.instantiate()
 

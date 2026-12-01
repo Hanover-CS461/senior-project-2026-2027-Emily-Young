@@ -1,28 +1,36 @@
-
 extends CanvasLayer
 
 ## VIRELUNE - Compact Fantasy HUD
 ## Mage: Health + animated spell selector
 ## Knight: Health + animated shield indicator
 
-const HEALTH_NAMES = [
-	"health", "hp", "current_health", "current_hp"
-]
+const HEALTH_NAMES = ["health", "hp", "current_health", "current_hp"]
 
-const MAX_HEALTH_NAMES = [
-	"max_health", "max_hp", "health_max", "maxHealth", "MAX_HEALTH"
-]
+const MAX_HEALTH_NAMES = ["max_health", "max_hp", "health_max", "maxHealth", "MAX_HEALTH"]
 
 const SPELL_PROPS = [
-	"hud_spell_index", "current_spell", "selected_spell",
-	"active_spell", "spell", "spell_index",
-	"current_spell_index", "selected_spell_index", "spell_type"
+	"hud_spell_index",
+	"current_spell",
+	"selected_spell",
+	"active_spell",
+	"spell",
+	"spell_index",
+	"current_spell_index",
+	"selected_spell_index",
+	"spell_type"
 ]
 
 const SHIELD_PROPS = [
-	"is_blocking", "blocking", "shield_up", "shield_raised",
-	"is_shielding", "shielding", "is_guarding", "guarding",
-	"is_defending", "defending"
+	"is_blocking",
+	"blocking",
+	"shield_up",
+	"shield_raised",
+	"is_shielding",
+	"shielding",
+	"is_guarding",
+	"guarding",
+	"is_defending",
+	"defending"
 ]
 
 const STATE_PROPS = ["state", "current_state", "player_state"]
@@ -42,9 +50,7 @@ var spell_names: Array[String] = ["FIRE", "ICE", "HEAL"]
 var spell_symbols: Array[String] = ["✦", "❄", "✚"]
 
 var spell_colors: Array[Color] = [
-	Color(1.0, 0.39, 0.19),
-	Color(0.35, 0.76, 1.0),
-	Color(0.45, 0.95, 0.63)
+	Color(1.0, 0.39, 0.19), Color(0.35, 0.76, 1.0), Color(0.45, 0.95, 0.63)
 ]
 
 var panels: Array = []
@@ -65,36 +71,12 @@ func _ready() -> void:
 	root.add_child(halves)
 	halves.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	panels.append(
-		build_panel(
-			halves,
-			"player1",
-			"MAGE",
-			"M",
-			mage_accent,
-			true
-		)
-	)
+	panels.append(build_panel(halves, "player1", "MAGE", "M", mage_accent, true))
 
-	panels.append(
-		build_panel(
-			halves,
-			"player2",
-			"KNIGHT",
-			"K",
-			knight_accent,
-			false
-		)
-	)
+	panels.append(build_panel(halves, "player2", "KNIGHT", "K", knight_accent, false))
 
 
-func make_style(
-	bg: Color,
-	border: Color,
-	border_size: int = 1,
-	radius: int = 8
-) -> StyleBoxFlat:
-
+func make_style(bg: Color, border: Color, border_size: int = 1, radius: int = 8) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = bg
 	style.border_color = border
@@ -108,37 +90,22 @@ func make_style(
 	return style
 
 
-func make_label(
-	value: String,
-	font_size: int,
-	color: Color,
-	bold: bool = false
-) -> Label:
-
+func make_label(value: String, font_size: int, color: Color, bold: bool = false) -> Label:
 	var label := Label.new()
 	label.text = value
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 
 	if bold:
-		label.add_theme_color_override(
-			"font_outline_color",
-			Color.BLACK
-		)
+		label.add_theme_color_override("font_outline_color", Color.BLACK)
 		label.add_theme_constant_override("outline_size", 2)
 
 	return label
 
 
 func build_panel(
-	parent: Control,
-	group_name: String,
-	title: String,
-	letter: String,
-	accent: Color,
-	is_mage: bool
+	parent: Control, group_name: String, title: String, letter: String, accent: Color, is_mage: bool
 ) -> Dictionary:
-
 	var half := Control.new()
 	half.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	half.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -151,8 +118,7 @@ func build_panel(
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	frame.add_theme_stylebox_override(
-		"panel",
-		make_style(DARK, Color(accent.r, accent.g, accent.b, 0.65), 1, 9)
+		"panel", make_style(DARK, Color(accent.r, accent.g, accent.b, 0.65), 1, 9)
 	)
 
 	half.add_child(frame)
@@ -170,11 +136,7 @@ func build_panel(
 	var emblem := PanelContainer.new()
 	emblem.custom_minimum_size = Vector2(28, 28)
 	emblem.add_theme_stylebox_override(
-		"panel",
-		make_style(
-			Color(accent.r, accent.g, accent.b, 0.14),
-			accent, 1, 6
-		)
+		"panel", make_style(Color(accent.r, accent.g, accent.b, 0.14), accent, 1, 6)
 	)
 	header.add_child(emblem)
 
@@ -190,14 +152,7 @@ func build_panel(
 
 	heading.add_child(make_label(title, 13, WHITE, true))
 
-	heading.add_child(
-		make_label(
-			"PLAYER 01" if is_mage else "PLAYER 02",
-			8,
-			accent,
-			true
-		)
-	)
+	heading.add_child(make_label("PLAYER 01" if is_mage else "PLAYER 02", 8, accent, true))
 
 	var hp_label := make_label("-- / --", 11, WHITE, true)
 	hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -244,13 +199,7 @@ func build_panel(
 			spell_card.custom_minimum_size = Vector2(0, 43)
 
 			spell_card.add_theme_stylebox_override(
-				"panel",
-				make_style(
-					Color(0.08, 0.10, 0.16, 1),
-					Color(0.25, 0.27, 0.36, 1),
-					1,
-					7
-				)
+				"panel", make_style(Color(0.08, 0.10, 0.16, 1), Color(0.25, 0.27, 0.36, 1), 1, 7)
 			)
 
 			spell_row.add_child(spell_card)
@@ -260,29 +209,15 @@ func build_panel(
 			spell_content.alignment = BoxContainer.ALIGNMENT_CENTER
 			spell_card.add_child(spell_content)
 
-			var symbol := make_label(
-				spell_symbols[i],
-				17,
-				spell_colors[i],
-				true
-			)
+			var symbol := make_label(spell_symbols[i], 17, spell_colors[i], true)
 			symbol.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			spell_content.add_child(symbol)
 
-			var spell_text := make_label(
-				spell_names[i],
-				8,
-				MUTED,
-				true
-			)
+			var spell_text := make_label(spell_names[i], 8, MUTED, true)
 			spell_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			spell_content.add_child(spell_text)
 
-			chips.append({
-				"panel": spell_card,
-				"symbol": symbol,
-				"text": spell_text
-			})
+			chips.append({"panel": spell_card, "symbol": symbol, "text": spell_text})
 
 	else:
 		# Knight shield indicator
@@ -294,12 +229,7 @@ func build_panel(
 		shield_icon = make_label("◈", 22, MUTED, true)
 		shield_row.add_child(shield_icon)
 
-		var shield_text := make_label(
-			"SHIELD DOWN",
-			10,
-			MUTED,
-			true
-		)
+		var shield_text := make_label("SHIELD DOWN", 10, MUTED, true)
 		shield_row.add_child(shield_text)
 
 		info = shield_text
@@ -356,12 +286,7 @@ func update_panel(panel: Dictionary, delta: float) -> void:
 		update_shield(panel)
 
 
-func update_health(
-	panel: Dictionary,
-	player: Node,
-	delta: float
-) -> void:
-
+func update_health(panel: Dictionary, player: Node, delta: float) -> void:
 	var hp_ref = find_prop(panel, "hp", HEALTH_NAMES)
 
 	if hp_ref == null:
@@ -369,9 +294,7 @@ func update_health(
 		panel["hp_label"].text = "-- / --"
 		return
 
-	var hp: float = float(
-		hp_ref["node"].get(hp_ref["prop"])
-	)
+	var hp: float = float(hp_ref["node"].get(hp_ref["prop"]))
 
 	var max_ref = find_prop(panel, "max_hp", MAX_HEALTH_NAMES)
 	var max_hp: float
@@ -387,19 +310,12 @@ func update_health(
 	var dead: bool = bool(player.get("is_dead"))
 
 	panel["bar"].max_value = max_hp
-	panel["bar"].value = lerpf(
-		panel["bar"].value,
-		hp,
-		minf(1.0, delta * 8.0)
-	)
+	panel["bar"].value = lerpf(panel["bar"].value, hp, minf(1.0, delta * 8.0))
 
 	if dead or hp <= 0.0:
 		panel["hp_label"].text = "DEFEATED"
 	else:
-		panel["hp_label"].text = "%d / %d" % [
-			int(ceil(hp)),
-			int(round(max_hp))
-		]
+		panel["hp_label"].text = "%d / %d" % [int(ceil(hp)), int(round(max_hp))]
 
 	var ratio: float = clampf(hp / max_hp, 0.0, 1.0)
 
@@ -416,21 +332,14 @@ func update_health(
 	panel["last_hp"] = hp
 	panel["flash"] = maxf(0.0, panel["flash"] - delta * 3.0)
 
-	panel["hp_label"].modulate = Color.WHITE.lerp(
-		Color(1.0, 0.55, 0.55),
-		panel["flash"]
-	)
+	panel["hp_label"].modulate = Color.WHITE.lerp(Color(1.0, 0.55, 0.55), panel["flash"])
 
 
 func update_spell(panel: Dictionary) -> void:
 	var ref = find_prop(panel, "spell", SPELL_PROPS)
 
 	if ref == null:
-		warn_once(
-			panel,
-			"spell",
-			"Mage spell not found. Check the Arduino controller reference."
-		)
+		warn_once(panel, "spell", "Mage spell not found. Check the Arduino controller reference.")
 		panel["info"].text = "Spell selection unavailable"
 		set_spell_selection(panel, -1)
 		return
@@ -464,39 +373,19 @@ func set_spell_selection(panel: Dictionary, selected: int) -> void:
 
 		if i == selected:
 			chip["panel"].add_theme_stylebox_override(
-				"panel",
-				make_style(
-					Color(color.r, color.g, color.b, 0.18),
-					color,
-					2,
-					7
-				)
+				"panel", make_style(Color(color.r, color.g, color.b, 0.18), color, 2, 7)
 			)
 
-			chip["symbol"].add_theme_color_override(
-				"font_color", color
-			)
-			chip["text"].add_theme_color_override(
-				"font_color", color
-			)
+			chip["symbol"].add_theme_color_override("font_color", color)
+			chip["text"].add_theme_color_override("font_color", color)
 
 		else:
 			chip["panel"].add_theme_stylebox_override(
-				"panel",
-				make_style(
-					Color(0.08, 0.10, 0.16, 1),
-					Color(0.25, 0.27, 0.36, 1),
-					1,
-					7
-				)
+				"panel", make_style(Color(0.08, 0.10, 0.16, 1), Color(0.25, 0.27, 0.36, 1), 1, 7)
 			)
 
-			chip["symbol"].add_theme_color_override(
-				"font_color", color.darkened(0.35)
-			)
-			chip["text"].add_theme_color_override(
-				"font_color", MUTED
-			)
+			chip["symbol"].add_theme_color_override("font_color", color.darkened(0.35))
+			chip["text"].add_theme_color_override("font_color", MUTED)
 
 
 func animate_spell_wheel(panel: Dictionary) -> void:
@@ -505,18 +394,14 @@ func animate_spell_wheel(panel: Dictionary) -> void:
 		var selected: bool = false
 
 		var color: Color = spell_colors[i]
-		var current_color: Color = chip["symbol"].get_theme_color(
-			"font_color"
-		)
+		var current_color: Color = chip["symbol"].get_theme_color("font_color")
 
 		selected = current_color.is_equal_approx(color)
 
 		if selected:
 			var pulse: float = 1.0 + sin(animation_time * 4.0) * 0.035
 			chip["panel"].scale = Vector2(pulse, pulse)
-			chip["symbol"].modulate.a = 0.8 + (
-				sin(animation_time * 4.0) + 1.0
-			) * 0.1
+			chip["symbol"].modulate.a = 0.8 + (sin(animation_time * 4.0) + 1.0) * 0.1
 		else:
 			chip["panel"].scale = Vector2.ONE
 			chip["symbol"].modulate.a = 0.8
@@ -531,22 +416,16 @@ func update_shield(panel: Dictionary) -> void:
 
 		if up:
 			panel["info"].text = "SHIELD ACTIVE"
-			panel["info"].add_theme_color_override(
-				"font_color", Color(0.45, 0.8, 1.0)
-			)
+			panel["info"].add_theme_color_override("font_color", Color(0.45, 0.8, 1.0))
 		else:
 			panel["info"].text = "SHIELD DOWN"
-			panel["info"].add_theme_color_override(
-				"font_color", MUTED
-			)
+			panel["info"].add_theme_color_override("font_color", MUTED)
 		return
 
 	var state_ref = find_prop(panel, "state", STATE_PROPS)
 
 	if state_ref != null:
-		var state_value = str(
-			state_ref["node"].get(state_ref["prop"])
-		).to_lower()
+		var state_value = str(state_ref["node"].get(state_ref["prop"])).to_lower()
 
 		var up: bool = (
 			state_value.contains("shield")
@@ -567,17 +446,10 @@ func animate_shield(panel: Dictionary) -> void:
 		return
 
 	if panel["shield_active"]:
-		var pulse: float = 0.8 + (
-			sin(animation_time * 5.0) + 1.0
-		) * 0.1
+		var pulse: float = 0.8 + (sin(animation_time * 5.0) + 1.0) * 0.1
 
-		icon.add_theme_color_override(
-			"font_color",
-			Color(0.45, 0.8, 1.0, pulse)
-		)
-		icon.scale = Vector2.ONE * (
-			1.0 + sin(animation_time * 5.0) * 0.05
-		)
+		icon.add_theme_color_override("font_color", Color(0.45, 0.8, 1.0, pulse))
+		icon.scale = Vector2.ONE * (1.0 + sin(animation_time * 5.0) * 0.05)
 	else:
 		icon.add_theme_color_override("font_color", MUTED)
 		icon.scale = Vector2.ONE
@@ -599,9 +471,7 @@ func find_prop(panel: Dictionary, key: String, names: Array):
 	var player: Node = panel["player"]
 	var candidates: Array = [player]
 
-	candidates.append_array(
-		player.find_children("*", "", true, false)
-	)
+	candidates.append_array(player.find_children("*", "", true, false))
 
 	if "arduino" in player:
 		var controller = player.get("arduino")
@@ -612,10 +482,7 @@ func find_prop(panel: Dictionary, key: String, names: Array):
 	for candidate in candidates:
 		for prop in names:
 			if prop in candidate:
-				var found := {
-					"node": candidate,
-					"prop": prop
-				}
+				var found := {"node": candidate, "prop": prop}
 
 				panel["cache"][key] = found
 				return found
@@ -623,12 +490,7 @@ func find_prop(panel: Dictionary, key: String, names: Array):
 	return null
 
 
-func warn_once(
-	panel: Dictionary,
-	key: String,
-	message: String
-) -> void:
-
+func warn_once(panel: Dictionary, key: String, message: String) -> void:
 	if panel["warned"].has(key):
 		return
 

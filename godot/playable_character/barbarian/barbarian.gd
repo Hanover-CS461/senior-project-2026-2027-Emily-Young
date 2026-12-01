@@ -1,4 +1,3 @@
-
 extends Node3D
 
 @export var quest_master_ui: QuestMasterUI
@@ -6,32 +5,22 @@ extends Node3D
 var player_in_range: bool = false
 var interaction_used: bool = false
 
-@onready var interaction_area: Area3D = get_node_or_null(
-	"InteractionArea"
-) as Area3D
+@onready var interaction_area: Area3D = get_node_or_null("InteractionArea") as Area3D
 
 
 func _ready() -> void:
 	if interaction_area == null:
-		push_error(
-			"Dungeon Keeper: InteractionArea is missing or is not an Area3D."
-		)
+		push_error("Dungeon Keeper: InteractionArea is missing or is not an Area3D.")
 		return
 
 	interaction_area.body_entered.connect(_on_body_entered)
 	interaction_area.body_exited.connect(_on_body_exited)
 
 	if quest_master_ui == null:
-		push_warning(
-			"Dungeon Keeper: Assign the QuestMasterUI node in the Inspector."
-		)
+		push_warning("Dungeon Keeper: Assign the QuestMasterUI node in the Inspector.")
 	else:
-		if not quest_master_ui.closed.is_connected(
-			_on_quest_master_closed
-		):
-			quest_master_ui.closed.connect(
-				_on_quest_master_closed
-			)
+		if not quest_master_ui.closed.is_connected(_on_quest_master_closed):
+			quest_master_ui.closed.connect(_on_quest_master_closed)
 
 
 func _process(_delta: float) -> void:
@@ -85,10 +74,7 @@ func _update_player_range() -> void:
 
 
 func _is_player(body: Node3D) -> bool:
-	return (
-		body.is_in_group("player1")
-		or body.is_in_group("player2")
-	)
+	return body.is_in_group("player1") or body.is_in_group("player2")
 
 
 func _on_quest_master_closed() -> void:

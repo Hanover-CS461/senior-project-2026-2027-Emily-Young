@@ -1,15 +1,12 @@
-
 extends Area3D
 
 @export var gear_name: String = "Fire_Gear"
 @export var gear_rotation_speed: float = 1.5
 @export var joystick_dead_zone: float = 0.2
 
-@export_range(-359.0, 359.0, 1.0)
-var target_angle_degrees: float = -90.0
+@export_range(-359.0, 359.0, 1.0) var target_angle_degrees: float = -90.0
 
-@export_range(1.0, 20.0, 1.0)
-var alignment_tolerance_degrees: float = 5.0
+@export_range(1.0, 20.0, 1.0) var alignment_tolerance_degrees: float = 5.0
 
 @onready var stand_position: Marker3D = $KnightStandPosition
 
@@ -36,25 +33,19 @@ func _ready() -> void:
 		push_error("Fire Gear: Current scene was not found.")
 		return
 
-	fire_gear = current_scene.find_child(
-		gear_name, true, false
-	) as Node3D
+	fire_gear = current_scene.find_child(gear_name, true, false) as Node3D
 
 	if fire_gear == null:
 		push_warning("Fire Gear: Could not find " + gear_name)
 	else:
 		starting_gear_angle = fire_gear.rotation.z
 
-	fire_station = current_scene.find_child(
-		"FireInteraction", true, false
-	)
+	fire_station = current_scene.find_child("FireInteraction", true, false)
 
 	if fire_station == null:
 		push_warning("Fire Gear: Could not find FireInteraction.")
 
-	puzzle_controller = current_scene.find_child(
-		"PuzzleController", true, false
-	)
+	puzzle_controller = current_scene.find_child("PuzzleController", true, false)
 
 	if puzzle_controller == null:
 		push_warning("Fire Gear: Could not find PuzzleController.")
@@ -64,9 +55,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	# Keyboard interaction.
-	var keyboard_pressed: bool = Input.is_action_just_pressed(
-		"p2_interact"
-	)
+	var keyboard_pressed: bool = Input.is_action_just_pressed("p2_interact")
 
 	# Arduino interaction.
 	var controller_down: bool = false
@@ -74,18 +63,14 @@ func _process(delta: float) -> void:
 	if is_instance_valid(ArduinoKnight):
 		controller_down = ArduinoKnight.interact_pressed
 
-	var controller_pressed: bool = (
-		controller_down and not previous_controller_state
-	)
+	var controller_pressed: bool = controller_down and not previous_controller_state
 
 	previous_controller_state = controller_down
 
 	if controller_pressed:
 		ArduinoKnight.interact_pressed = false
 
-	var interact_requested: bool = (
-		keyboard_pressed or controller_pressed
-	)
+	var interact_requested: bool = keyboard_pressed or controller_pressed
 
 	# Exit gear mode if interaction is pressed again.
 	if operating:
@@ -179,8 +164,7 @@ func control_gear(delta: float) -> void:
 
 	# Keyboard rotation input.
 	var keyboard_rotation: float = (
-		float(Input.is_action_pressed("p2_right"))
-		- float(Input.is_action_pressed("p2_left"))
+		float(Input.is_action_pressed("p2_right")) - float(Input.is_action_pressed("p2_left"))
 	)
 
 	# Combine keyboard and controller input.
@@ -189,8 +173,7 @@ func control_gear(delta: float) -> void:
 
 	if abs(movement.x) > joystick_dead_zone:
 		fire_gear.rotate_object_local(
-			Vector3(0.0, 0.0, 1.0),
-			-movement.x * gear_rotation_speed * delta
+			Vector3(0.0, 0.0, 1.0), -movement.x * gear_rotation_speed * delta
 		)
 
 		check_gear_alignment()
@@ -200,23 +183,13 @@ func check_gear_alignment() -> void:
 	if not is_instance_valid(fire_gear):
 		return
 
-	var current_relative_angle: float = wrapf(
-		fire_gear.rotation.z - starting_gear_angle,
-		-PI,
-		PI
-	)
+	var current_relative_angle: float = wrapf(fire_gear.rotation.z - starting_gear_angle, -PI, PI)
 
 	var target_angle: float = deg_to_rad(target_angle_degrees)
 
-	var angle_remaining: float = wrapf(
-		target_angle - current_relative_angle,
-		-PI,
-		PI
-	)
+	var angle_remaining: float = wrapf(target_angle - current_relative_angle, -PI, PI)
 
-	if abs(angle_remaining) <= deg_to_rad(
-		alignment_tolerance_degrees
-	):
+	if abs(angle_remaining) <= deg_to_rad(alignment_tolerance_degrees):
 		align_gear(angle_remaining)
 
 
@@ -224,10 +197,7 @@ func align_gear(angle_remaining: float) -> void:
 	if not is_instance_valid(fire_gear):
 		return
 
-	fire_gear.rotate_object_local(
-		Vector3(0.0, 0.0, 1.0),
-		angle_remaining
-	)
+	fire_gear.rotate_object_local(Vector3(0.0, 0.0, 1.0), angle_remaining)
 
 	gear_aligned = true
 
@@ -237,9 +207,7 @@ func align_gear(angle_remaining: float) -> void:
 		if puzzle_controller.has_method("complete_station"):
 			puzzle_controller.call("complete_station", "fire")
 		else:
-			push_warning(
-				"Fire Gear: PuzzleController lacks complete_station()."
-			)
+			push_warning("Fire Gear: PuzzleController lacks complete_station().")
 
 	exit_gear_mode()
 

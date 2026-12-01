@@ -9,7 +9,7 @@ extends Node3D
 @export var radius: float = 1
 @export var duration: float = 7.0
 @export var tick_interval: float = 0.5
-@export var heal_per_tick: int = 4          # first tick is instant: 15 ticks x 4 = up to 60 HP per player over 7s
+@export var heal_per_tick: int = 4  # first tick is instant: 15 ticks x 4 = up to 60 HP per player over 7s
 @export var height_tolerance: float = 1.6
 @export var color: Color = Color(0.35, 1.0, 0.55)
 
@@ -35,17 +35,19 @@ func activate(world_position: Vector3) -> void:
 
 	# Pop in.
 	_visuals.scale = Vector3(0.2, 1.0, 0.2)
-	create_tween().tween_property(
-		_visuals, "scale", Vector3.ONE, 0.35
-	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	(
+		create_tween()
+		. tween_property(_visuals, "scale", Vector3.ONE, 0.35)
+		. set_trans(Tween.TRANS_BACK)
+		. set_ease(Tween.EASE_OUT)
+	)
 
 
 func _snap_to_floor() -> void:
 	var space := get_world_3d().direct_space_state
 
 	var query := PhysicsRayQueryParameters3D.create(
-		global_position + Vector3.UP * 1.5,
-		global_position + Vector3.DOWN * 2.5
+		global_position + Vector3.UP * 1.5, global_position + Vector3.DOWN * 2.5
 	)
 
 	var excluded: Array[RID] = []

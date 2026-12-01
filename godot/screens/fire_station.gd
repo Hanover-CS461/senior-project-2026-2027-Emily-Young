@@ -1,4 +1,3 @@
-
 extends Area3D
 
 var puzzle_controller: Node = null
@@ -15,18 +14,12 @@ func _ready() -> void:
 	# Find the room and its puzzle controller.
 	var puzzle_room := get_parent().get_parent()
 
-	puzzle_controller = puzzle_room.get_node_or_null(
-		"PuzzleController"
-	)
+	puzzle_controller = puzzle_room.get_node_or_null("PuzzleController")
 
 	# Find the imported furnace visuals.
-	furnace_flames = puzzle_room.find_child(
-		"Furnace_Flames", true, false
-	) as Node3D
+	furnace_flames = puzzle_room.find_child("Furnace_Flames", true, false) as Node3D
 
-	furnace_light = puzzle_room.find_child(
-		"Furnace_Light", true, false
-	) as Node3D
+	furnace_light = puzzle_room.find_child("Furnace_Light", true, false) as Node3D
 
 	# The furnace starts cold.
 	if furnace_flames != null:

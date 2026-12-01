@@ -1,4 +1,3 @@
-
 extends Node3D
 
 @export var open_height: float = 3.0
@@ -25,10 +24,10 @@ var debug_timer: float = 0.0
 
 @onready var passage_area: Area3D = get_node(passage_area_path)
 
-
 # ==================================================
 # READY
 # ==================================================
+
 
 func _ready() -> void:
 	starting_position = position
@@ -50,8 +49,8 @@ func _ready() -> void:
 # PROCESS
 # ==================================================
 
-func _process(delta: float) -> void:
 
+func _process(delta: float) -> void:
 	# Check Skeleton Warriors.
 	if not gate_open and not gate_closing:
 		if all_skeleton_warriors_defeated():
@@ -60,10 +59,7 @@ func _process(delta: float) -> void:
 
 	# Animate opening.
 	if gate_open and not gate_closing:
-		position = position.move_toward(
-			target_open_position,
-			open_speed * delta
-		)
+		position = position.move_toward(target_open_position, open_speed * delta)
 
 		# Check when the door has completely opened.
 		if not revival_triggered:
@@ -84,10 +80,7 @@ func _process(delta: float) -> void:
 
 	# Animate closing.
 	if gate_closing:
-		position = position.move_toward(
-			starting_position,
-			close_speed * delta
-		)
+		position = position.move_toward(starting_position, close_speed * delta)
 
 		if position.distance_to(starting_position) < 0.01:
 			position = starting_position
@@ -98,6 +91,7 @@ func _process(delta: float) -> void:
 # ==================================================
 # SKELETON WARRIOR CHECK
 # ==================================================
+
 
 func all_skeleton_warriors_defeated() -> bool:
 	var warriors = get_tree().get_nodes_in_group("skeleton_warriors")
@@ -116,6 +110,7 @@ func all_skeleton_warriors_defeated() -> bool:
 # ==================================================
 # PLAYER REVIVAL
 # ==================================================
+
 
 func revive_dead_players() -> void:
 	print("================================")
@@ -150,9 +145,7 @@ func revive_player(player: Node3D, player_name: String) -> void:
 		player.revive(player.global_position)
 		print(player_name + " revived!")
 	else:
-		push_error(
-			player_name + " is missing revive(spawn_position)!"
-		)
+		push_error(player_name + " is missing revive(spawn_position)!")
 
 
 func find_player_by_group(group_name: String) -> Node3D:
@@ -168,6 +161,7 @@ func find_player_by_group(group_name: String) -> Node3D:
 # ==================================================
 # PASSAGE DETECTION
 # ==================================================
+
 
 func check_players_in_passage() -> void:
 	var overlapping_bodies = passage_area.get_overlapping_bodies()
@@ -208,6 +202,7 @@ func check_players_in_passage() -> void:
 # ==================================================
 # PLAYER GROUP DETECTION
 # ==================================================
+
 
 func find_player_group(body: Node) -> Node:
 	var current: Node = body

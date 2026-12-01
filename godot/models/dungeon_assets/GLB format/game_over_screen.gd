@@ -1,4 +1,3 @@
-
 class_name GameOverScreen
 extends CanvasLayer
 
@@ -53,11 +52,8 @@ func _ready() -> void:
 # PUBLIC API
 # ==================================================
 
-func show_screen(
-	title: String = "",
-	subtitle: String = "",
-	stats: String = ""
-) -> void:
+
+func show_screen(title: String = "", subtitle: String = "", stats: String = "") -> void:
 	if _showing:
 		return
 
@@ -83,16 +79,9 @@ func show_screen(
 
 	_root.modulate.a = 0.0
 
-	var tw := create_tween().set_pause_mode(
-		Tween.TWEEN_PAUSE_PROCESS
-	)
+	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 
-	tw.tween_property(
-		_root,
-		"modulate:a",
-		1.0,
-		fade_time
-	)
+	tw.tween_property(_root, "modulate:a", 1.0, fade_time)
 
 	tw.tween_callback(_on_fade_done)
 
@@ -110,6 +99,7 @@ func hide_screen() -> void:
 # ==================================================
 # CHECKPOINT RESPAWN
 # ==================================================
+
 
 func _on_respawn() -> void:
 	if not GameManager.has_checkpoint():
@@ -129,6 +119,7 @@ func _on_respawn() -> void:
 # RESTART FROM BEGINNING
 # ==================================================
 
+
 func _on_restart() -> void:
 	_set_buttons_enabled(false)
 
@@ -143,21 +134,17 @@ func _on_restart() -> void:
 # QUIT
 # ==================================================
 
+
 func _on_quit() -> void:
 	quit_requested.emit()
 
 	hide_screen()
 
 	if main_menu_scene != "":
-		var error: Error = get_tree().change_scene_to_file(
-			main_menu_scene
-		)
+		var error: Error = get_tree().change_scene_to_file(main_menu_scene)
 
 		if error != OK:
-			push_error(
-				"GameOverScreen: Could not load main menu: "
-				+ main_menu_scene
-			)
+			push_error("GameOverScreen: Could not load main menu: " + main_menu_scene)
 	else:
 		get_tree().quit()
 
@@ -165,6 +152,7 @@ func _on_quit() -> void:
 # ==================================================
 # BUTTON HELPERS
 # ==================================================
+
 
 func _on_fade_done() -> void:
 	_set_buttons_enabled(true)
@@ -176,17 +164,14 @@ func _on_fade_done() -> void:
 
 
 func _set_buttons_enabled(on: bool) -> void:
-	for b: Button in [
-		_btn_respawn,
-		_btn_restart,
-		_btn_quit
-	]:
+	for b: Button in [_btn_respawn, _btn_restart, _btn_quit]:
 		b.disabled = not on
 
 
 # ==================================================
 # UI CONSTRUCTION
 # ==================================================
+
 
 func _build_ui() -> void:
 	_root = Control.new()
@@ -204,10 +189,7 @@ func _build_ui() -> void:
 	_root.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override(
-		"panel",
-		_box(COL_PANEL, COL_BRONZE, 2, 6, 44)
-	)
+	panel.add_theme_stylebox_override("panel", _box(COL_PANEL, COL_BRONZE, 2, 6, 44))
 	center.add_child(panel)
 
 	var vb := VBoxContainer.new()
@@ -216,10 +198,7 @@ func _build_ui() -> void:
 	panel.add_child(vb)
 
 	_title = _label("", 64, COL_RED)
-	_title.add_theme_color_override(
-		"font_shadow_color",
-		Color(0, 0, 0, 0.7)
-	)
+	_title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
 	_title.add_theme_constant_override("shadow_offset_y", 3)
 	vb.add_child(_title)
 
@@ -244,9 +223,7 @@ func _build_ui() -> void:
 	_btn_restart.pressed.connect(_on_restart)
 	vb.add_child(_btn_restart)
 
-	_btn_quit = _make_button(
-		"Quit to Menu" if main_menu_scene != "" else "Quit Game"
-	)
+	_btn_quit = _make_button("Quit to Menu" if main_menu_scene != "" else "Quit Game")
 	_btn_quit.pressed.connect(_on_quit)
 	vb.add_child(_btn_quit)
 
@@ -276,50 +253,28 @@ func _make_button(text: String) -> Button:
 
 	b.add_theme_font_size_override("font_size", 20)
 
-	b.add_theme_stylebox_override(
-		"normal",
-		_box(Color(0.07, 0.09, 0.13), COL_BRONZE_DIM, 2, 4, 10)
-	)
+	b.add_theme_stylebox_override("normal", _box(Color(0.07, 0.09, 0.13), COL_BRONZE_DIM, 2, 4, 10))
+
+	b.add_theme_stylebox_override("hover", _box(Color(0.1, 0.14, 0.2), COL_CYAN, 2, 4, 10))
+
+	b.add_theme_stylebox_override("focus", _box(Color(0.1, 0.14, 0.2), COL_CYAN, 2, 4, 10))
+
+	b.add_theme_stylebox_override("pressed", _box(Color(0.05, 0.2, 0.3), COL_CYAN, 2, 4, 10))
 
 	b.add_theme_stylebox_override(
-		"hover",
-		_box(Color(0.1, 0.14, 0.2), COL_CYAN, 2, 4, 10)
-	)
-
-	b.add_theme_stylebox_override(
-		"focus",
-		_box(Color(0.1, 0.14, 0.2), COL_CYAN, 2, 4, 10)
-	)
-
-	b.add_theme_stylebox_override(
-		"pressed",
-		_box(Color(0.05, 0.2, 0.3), COL_CYAN, 2, 4, 10)
-	)
-
-	b.add_theme_stylebox_override(
-		"disabled",
-		_box(Color(0.05, 0.06, 0.09), Color(0.2, 0.17, 0.12), 2, 4, 10)
+		"disabled", _box(Color(0.05, 0.06, 0.09), Color(0.2, 0.17, 0.12), 2, 4, 10)
 	)
 
 	b.add_theme_color_override("font_color", COL_TEXT)
 	b.add_theme_color_override("font_hover_color", COL_CYAN)
 	b.add_theme_color_override("font_focus_color", COL_CYAN)
 	b.add_theme_color_override("font_pressed_color", Color.WHITE)
-	b.add_theme_color_override(
-		"font_disabled_color",
-		Color(0.35, 0.38, 0.42)
-	)
+	b.add_theme_color_override("font_disabled_color", Color(0.35, 0.38, 0.42))
 
 	return b
 
 
-func _box(
-	bg: Color,
-	border: Color,
-	border_w: int,
-	radius: int,
-	margin: int
-) -> StyleBoxFlat:
+func _box(bg: Color, border: Color, border_w: int, radius: int, margin: int) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 
 	s.bg_color = bg

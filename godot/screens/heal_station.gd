@@ -1,4 +1,3 @@
-
 extends Area3D
 ## HEAL STATION - the Damaged Guardian.
 ##
@@ -69,7 +68,6 @@ var _body_base_y: float = 0.0
 var _tween: Tween = null
 var _time: float = 0.0
 
-
 ## 0 = dormant, 1 = awakened, 2 = healed.
 var _progress: float = 0.0:
 	set(value):
@@ -105,6 +103,7 @@ func _ready() -> void:
 # ==========================================
 # SETUP
 # ==========================================
+
 
 func _find_puzzle_room() -> Node:
 	var n: Node = get_parent()
@@ -168,7 +167,9 @@ func _collect(group: String, node: Node) -> void:
 				for i in range(mi.mesh.get_surface_count()):
 					var original: Material = mi.get_active_material(i)
 					if original is StandardMaterial3D:
-						var copy := (original as StandardMaterial3D).duplicate() as StandardMaterial3D
+						var copy := (
+							(original as StandardMaterial3D).duplicate() as StandardMaterial3D
+						)
 						copy.emission_enabled = true
 						mi.set_surface_override_material(i, copy)
 						_mats[group].append(copy)
@@ -179,14 +180,22 @@ func _collect(group: String, node: Node) -> void:
 
 func _check_missing_visuals() -> void:
 	var missing: Array[String] = []
-	if _core == null: missing.append("Guardian_Core")
-	if _eyes == null: missing.append("Guardian_Eyes")
-	if _runes == null: missing.append("Guardian_Runes")
-	if _platform_runes == null: missing.append("Guardian_Platform_Runes")
-	if _head == null: missing.append("Guardian_Head")
-	if _body == null: missing.append("Guardian_Body")
-	if _light == null: missing.append("Guardian_Light")
-	if _crystals.size() < 3: missing.append("Guardian_Crystal_1..3")
+	if _core == null:
+		missing.append("Guardian_Core")
+	if _eyes == null:
+		missing.append("Guardian_Eyes")
+	if _runes == null:
+		missing.append("Guardian_Runes")
+	if _platform_runes == null:
+		missing.append("Guardian_Platform_Runes")
+	if _head == null:
+		missing.append("Guardian_Head")
+	if _body == null:
+		missing.append("Guardian_Body")
+	if _light == null:
+		missing.append("Guardian_Light")
+	if _crystals.size() < 3:
+		missing.append("Guardian_Crystal_1..3")
 
 	if missing.is_empty():
 		print("DEBUG: All Heal Station visuals found.")
@@ -198,6 +207,7 @@ func _check_missing_visuals() -> void:
 # ==========================================
 # VISUALS
 # ==========================================
+
 
 func _blend(a: float, b: float, c: float, p: float) -> float:
 	if p <= 1.0:
@@ -217,7 +227,11 @@ func _apply_visuals(p: float) -> void:
 	_set_glow("core", CORE_COLOR, _blend(core_dormant, core_awake, core_healed, p))
 	_set_glow("eyes", EYE_COLOR, _blend(0.0, eyes_awake, eyes_healed, p))
 	_set_glow("runes", RUNE_COLOR, _blend(runes_dormant, runes_awake, runes_healed, p))
-	_set_glow("crystals", CRYSTAL_COLOR, _blend(crystals_dormant, (crystals_dormant + crystals_healed) * 0.5, crystals_healed, p))
+	_set_glow(
+		"crystals",
+		CRYSTAL_COLOR,
+		_blend(crystals_dormant, (crystals_dormant + crystals_healed) * 0.5, crystals_healed, p)
+	)
 
 	if is_instance_valid(_light):
 		var factor: float = _blend(0.0, light_awake_factor, light_healed_factor, p)
@@ -234,12 +248,12 @@ func _go_to(target: float) -> void:
 		_tween.kill()
 
 	_tween = create_tween()
-	_tween.tween_property(
-		self,
-		"_progress",
-		target,
-		transition_seconds
-	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	(
+		_tween
+		. tween_property(self, "_progress", target, transition_seconds)
+		. set_trans(Tween.TRANS_SINE)
+		. set_ease(Tween.EASE_IN_OUT)
+	)
 
 
 func _light_heal_symbols() -> void:
@@ -260,6 +274,7 @@ func _light_heal_symbols() -> void:
 # MOTION / DEBUG
 # ==========================================
 
+
 func _process(delta: float) -> void:
 	_time += delta
 
@@ -279,6 +294,7 @@ func _process(delta: float) -> void:
 # ==========================================
 # STAGE 1: KNIGHT AWAKENS THE GUARDIAN
 # ==========================================
+
 
 func handle_knight_interaction(interacting_knight: Node) -> bool:
 	if not is_instance_valid(interacting_knight):
@@ -346,6 +362,7 @@ func awaken() -> void:
 # STAGE 2: MAGE HEALS THE GUARDIAN
 # ==========================================
 
+
 func receive_spell(spell_name: String) -> void:
 	print("DEBUG: Heal Station received spell: ", spell_name)
 
@@ -400,6 +417,7 @@ func heal_guardian() -> void:
 # ==========================================
 # KNIGHT DETECTION
 # ==========================================
+
 
 func _on_body_entered(body: Node3D) -> void:
 	if body.is_in_group("player2"):

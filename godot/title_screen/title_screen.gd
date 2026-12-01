@@ -1,4 +1,3 @@
-
 extends Control
 
 signal play_requested
@@ -19,9 +18,11 @@ signal play_requested
 @export var panel_scroll_dead_zone: float = 0.2
 
 @export_group("Panel text")
-@export_multiline var how_to_play_text: String = "[center][b]TWO HEROES. ONE DUNGEON.[/b][/center]\n\nVirelune is a local two-player co-op dungeon adventure. Explore ancient ruins, solve environmental puzzles, overcome dangerous mechanisms, and restore the Threefold Seal.\n\n[color=#8fb4ff][b]THE MAGE — PLAYER 1[/b][/color]\nThe Mage specializes in magic and precision. Use elemental abilities and interact with magical objects to overcome obstacles. Fire, Ice, and Healing are planned abilities.\n\n[color=#d9b36c][b]THE KNIGHT — PLAYER 2[/b][/color]\nThe Knight specializes in strength and physical interaction. Operate mechanisms, confront enemies, and help clear a path through the ruins.\n\n[color=#e8c98a][b]WORK TOGETHER[/b][/color]\nSome challenges require both heroes. Coordinate your actions and discover how your abilities complement each other. Neither hero is meant to solve every challenge alone.\n\n[b]CONTROLS[/b]\nKeyboard and mouse controls are available for the current prototype. Custom Arduino-compatible controllers are being developed as part of the project. Final button assignments will be listed here once the layouts are complete.\n\n[i]Virelune is an evolving senior project. Features and controls may change during development.[/i]"
+@export_multiline
+var how_to_play_text: String = "[center][b]TWO HEROES. ONE DUNGEON.[/b][/center]\n\nVirelune is a local two-player co-op dungeon adventure. Explore ancient ruins, solve environmental puzzles, overcome dangerous mechanisms, and restore the Threefold Seal.\n\n[color=#8fb4ff][b]THE MAGE — PLAYER 1[/b][/color]\nThe Mage specializes in magic and precision. Use elemental abilities and interact with magical objects to overcome obstacles. Fire, Ice, and Healing are planned abilities.\n\n[color=#d9b36c][b]THE KNIGHT — PLAYER 2[/b][/color]\nThe Knight specializes in strength and physical interaction. Operate mechanisms, confront enemies, and help clear a path through the ruins.\n\n[color=#e8c98a][b]WORK TOGETHER[/b][/color]\nSome challenges require both heroes. Coordinate your actions and discover how your abilities complement each other. Neither hero is meant to solve every challenge alone.\n\n[b]CONTROLS[/b]\nKeyboard and mouse controls are available for the current prototype. Custom Arduino-compatible controllers are being developed as part of the project. Final button assignments will be listed here once the layouts are complete.\n\n[i]Virelune is an evolving senior project. Features and controls may change during development.[/i]"
 
-@export_multiline var credits_text: String = "[center][b]VIRELUNE[/b]\nA Computer Science Senior Project\n\n[b]DESIGN AND DEVELOPMENT[/b]\nEmily Young\n\n[b]PROJECT FOCUS[/b]\nLocal Co-op Gameplay\nEnvironmental Puzzles\nCustom Hardware Controllers\nGame Development and Interaction Design\n\n[b]TECHNOLOGY[/b]\nGodot 4\nGDScript\nArduino-Compatible Hardware\n\n[b]SPECIAL THANKS[/b]\nHanover College\nFaculty, classmates, and playtesters\n\n[i]A work in progress — 2026–2027[/i][/center]"
+@export_multiline
+var credits_text: String = "[center][b]VIRELUNE[/b]\nA Computer Science Senior Project\n\n[b]DESIGN AND DEVELOPMENT[/b]\nEmily Young\n\n[b]PROJECT FOCUS[/b]\nLocal Co-op Gameplay\nEnvironmental Puzzles\nCustom Hardware Controllers\nGame Development and Interaction Design\n\n[b]TECHNOLOGY[/b]\nGodot 4\nGDScript\nArduino-Compatible Hardware\n\n[b]SPECIAL THANKS[/b]\nHanover College\nFaculty, classmates, and playtesters\n\n[i]A work in progress — 2026–2027[/i][/center]"
 
 const SETTINGS_PATH: String = "user://virelune_settings.cfg"
 const FONT_PATH: String = "res://title_screen/ui_font.ttf"
@@ -104,15 +105,9 @@ func _ready() -> void:
 
 	_play.pressed.connect(_on_play)
 
-	_how.pressed.connect(
-		func() -> void:
-			_show_info("HOW TO PLAY", how_to_play_text, _how)
-	)
+	_how.pressed.connect(func() -> void: _show_info("HOW TO PLAY", how_to_play_text, _how))
 
-	_credits.pressed.connect(
-		func() -> void:
-			_show_info("CREDITS", credits_text, _credits)
-	)
+	_credits.pressed.connect(func() -> void: _show_info("CREDITS", credits_text, _credits))
 
 	_controllers.pressed.connect(
 		func() -> void:
@@ -120,15 +115,9 @@ func _ready() -> void:
 			_open_panel(_ctrl_panel, _controllers)
 	)
 
-	_settings.pressed.connect(
-		func() -> void:
-			_open_panel(_settings_panel, _settings)
-	)
+	_settings.pressed.connect(func() -> void: _open_panel(_settings_panel, _settings))
 
-	_quit.pressed.connect(
-		func() -> void:
-			get_tree().quit()
-	)
+	_quit.pressed.connect(func() -> void: get_tree().quit())
 
 	for panel in [_info_panel, _ctrl_panel, _settings_panel]:
 		var back_button := panel.find_child("Back", true, false) as Button
@@ -142,14 +131,7 @@ func _ready() -> void:
 	_fade.modulate.a = 0.0
 	_toast.visible = false
 
-	_menu_controls = [
-		_play,
-		_how,
-		_controllers,
-		_settings,
-		_credits,
-		_quit
-	]
+	_menu_controls = [_play, _how, _controllers, _settings, _credits, _quit]
 
 	if not Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
 		Input.joy_connection_changed.connect(_on_joy_connection_changed)
@@ -167,6 +149,7 @@ func _ready() -> void:
 # -------------------------------------------------------------------
 # SHARED INPUT AND MENU NAVIGATION
 # -------------------------------------------------------------------
+
 
 func _input(event: InputEvent) -> void:
 	if _busy:
@@ -246,10 +229,7 @@ func _move_menu_selection(direction: int) -> void:
 		_menu_controls[0].grab_focus()
 		return
 
-	var next_index: int = posmod(
-		current_index + direction,
-		_menu_controls.size()
-	)
+	var next_index: int = posmod(current_index + direction, _menu_controls.size())
 
 	_menu_controls[next_index].grab_focus()
 
@@ -278,10 +258,7 @@ func _move_panel_selection(direction: int) -> void:
 		_panel_nav_controls[0].grab_focus()
 		return
 
-	var next_index: int = posmod(
-		current_index + direction,
-		_panel_nav_controls.size()
-	)
+	var next_index: int = posmod(current_index + direction, _panel_nav_controls.size())
 
 	_panel_nav_controls[next_index].grab_focus()
 
@@ -319,6 +296,7 @@ func _activate_focused_button() -> void:
 # RIGHT-ANALOG TEXT SCROLLING
 # -------------------------------------------------------------------
 
+
 func _scroll_panel_text(look: Vector2, delta: float) -> void:
 	var panel := _get_active_panel()
 
@@ -333,32 +311,21 @@ func _scroll_panel_text(look: Vector2, delta: float) -> void:
 	if panel == _info_panel:
 		var bar := _info_body.get_v_scroll_bar()
 
-		bar.value = clampf(
-			bar.value + scroll_amount,
-			bar.min_value,
-			bar.max_value
-		)
+		bar.value = clampf(bar.value + scroll_amount, bar.min_value, bar.max_value)
 		return
 
-	var scroll_container := panel.find_child(
-		"ScrollContainer",
-		true,
-		false
-	) as ScrollContainer
+	var scroll_container := panel.find_child("ScrollContainer", true, false) as ScrollContainer
 
 	if scroll_container != null:
 		var bar := scroll_container.get_v_scroll_bar()
 
-		bar.value = clampf(
-			bar.value + scroll_amount,
-			bar.min_value,
-			bar.max_value
-		)
+		bar.value = clampf(bar.value + scroll_amount, bar.min_value, bar.max_value)
 
 
 # -------------------------------------------------------------------
 # BACK NAVIGATION
 # -------------------------------------------------------------------
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and not event.is_echo():
@@ -371,19 +338,13 @@ func _unhandled_input(event: InputEvent) -> void:
 # CONTROLLER STATUS
 # -------------------------------------------------------------------
 
+
 func _on_joy_connection_changed(_device: int, _connected: bool) -> void:
 	_refresh_controllers()
 
 
-func set_controller_status(
-	player_index: int,
-	connected: bool,
-	details: String = ""
-) -> void:
-	_ctrl_status[player_index] = {
-		"connected": connected,
-		"details": details
-	}
+func set_controller_status(player_index: int, connected: bool, details: String = "") -> void:
+	_ctrl_status[player_index] = {"connected": connected, "details": details}
 
 	_refresh_controllers()
 
@@ -424,11 +385,7 @@ func _player_line(player_index: int, role: String) -> String:
 	var status: Dictionary = _ctrl_status[player_index]
 
 	line += "Custom controller: "
-	line += (
-		"Connected"
-		if bool(status.get("connected", false))
-		else "Not detected"
-	)
+	line += ("Connected" if bool(status.get("connected", false)) else "Not detected")
 
 	var details: String = str(status.get("details", ""))
 
@@ -442,6 +399,7 @@ func _player_line(player_index: int, role: String) -> String:
 # TITLE BUILDING
 # -------------------------------------------------------------------
 
+
 func _build_title() -> void:
 	for child in _title_row.get_children():
 		_title_row.remove_child(child)
@@ -453,25 +411,13 @@ func _build_title() -> void:
 		var letter := Label.new()
 		letter.text = game_title.substr(i, 1)
 
-		var blend: float = float(i) / maxf(
-			1.0,
-			float(count - 1)
-		)
+		var blend: float = float(i) / maxf(1.0, float(count - 1))
 
 		letter.add_theme_font_size_override("font_size", 92)
-		letter.add_theme_color_override(
-			"font_color",
-			BRONZE.lerp(Color("f4e6c0"), blend)
-		)
-		letter.add_theme_color_override(
-			"font_outline_color",
-			Color(0.05, 0.04, 0.03, 0.95)
-		)
+		letter.add_theme_color_override("font_color", BRONZE.lerp(Color("f4e6c0"), blend))
+		letter.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.03, 0.95))
 		letter.add_theme_constant_override("outline_size", 10)
-		letter.add_theme_color_override(
-			"font_shadow_color",
-			Color(1.0, 0.7, 0.3, 0.3)
-		)
+		letter.add_theme_color_override("font_shadow_color", Color(1.0, 0.7, 0.3, 0.3))
 		letter.add_theme_constant_override("shadow_offset_x", 0)
 		letter.add_theme_constant_override("shadow_offset_y", 0)
 		letter.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -498,34 +444,22 @@ func _style_menu() -> void:
 		button.add_theme_font_size_override("font_size", 22)
 
 		button.add_theme_stylebox_override(
-			"normal",
-			_menu_style(Color(0, 0, 0, 0), Color(0, 0, 0, 0))
+			"normal", _menu_style(Color(0, 0, 0, 0), Color(0, 0, 0, 0))
 		)
 		button.add_theme_stylebox_override(
-			"hover",
-			_menu_style(Color(0.1, 0.12, 0.18, 0.78), BRONZE)
+			"hover", _menu_style(Color(0.1, 0.12, 0.18, 0.78), BRONZE)
 		)
 		button.add_theme_stylebox_override(
-			"focus",
-			_menu_style(
-				Color(0.1, 0.12, 0.18, 0.78),
-				Color("e8c98a")
-			)
+			"focus", _menu_style(Color(0.1, 0.12, 0.18, 0.78), Color("e8c98a"))
 		)
 		button.add_theme_stylebox_override(
-			"pressed",
-			_menu_style(
-				Color(0.14, 0.17, 0.25, 0.9),
-				Color("e8c98a")
-			)
+			"pressed", _menu_style(Color(0.14, 0.17, 0.25, 0.9), Color("e8c98a"))
 		)
 
 		button.add_theme_color_override("font_hover_color", Color.WHITE)
 		button.add_theme_color_override("font_focus_color", Color.WHITE)
 
-		button.mouse_entered.connect(
-			_on_menu_mouse_entered.bind(button)
-		)
+		button.mouse_entered.connect(_on_menu_mouse_entered.bind(button))
 
 
 func _on_menu_mouse_entered(button: Button) -> void:
@@ -586,82 +520,52 @@ func _play_intro() -> void:
 		letter.pivot_offset = letter.size / 2.0
 		letter.scale = Vector2(0.82, 0.82)
 
-		tween.tween_property(
-			letter,
-			"modulate:a",
-			1.0,
-			0.5
-		).set_delay(0.08 * i)
+		tween.tween_property(letter, "modulate:a", 1.0, 0.5).set_delay(0.08 * i)
 
-		tween.tween_property(
-			letter,
-			"scale",
-			Vector2.ONE,
-			0.5
-		).set_delay(0.08 * i).set_trans(
-			Tween.TRANS_BACK
-		).set_ease(
-			Tween.EASE_OUT
+		(
+			tween
+			. tween_property(letter, "scale", Vector2.ONE, 0.5)
+			. set_delay(0.08 * i)
+			. set_trans(Tween.TRANS_BACK)
+			. set_ease(Tween.EASE_OUT)
 		)
 
 	var base_delay: float = 0.08 * letters.size() + 0.1
 
-	tween.tween_property(
-		_subtitle,
-		"modulate:a",
-		1.0,
-		0.6
-	).set_delay(base_delay)
+	tween.tween_property(_subtitle, "modulate:a", 1.0, 0.6).set_delay(base_delay)
 
-	tween.tween_property(
-		_divider,
-		"modulate:a",
-		1.0,
-		0.6
-	).set_delay(base_delay)
+	tween.tween_property(_divider, "modulate:a", 1.0, 0.6).set_delay(base_delay)
 
 	var buttons := _menu.get_children()
 
 	for i in range(buttons.size()):
-		tween.tween_property(
-			buttons[i],
-			"modulate:a",
-			1.0,
-			0.4
-		).set_delay(base_delay + 0.25 + 0.07 * i)
+		tween.tween_property(buttons[i], "modulate:a", 1.0, 0.4).set_delay(
+			base_delay + 0.25 + 0.07 * i
+		)
 
 
 # -------------------------------------------------------------------
 # MENU ACTIONS AND PANELS
 # -------------------------------------------------------------------
 
+
 func _on_play() -> void:
 	if _busy:
 		return
 
 	if not ResourceLoader.exists(play_scene_path):
-		_show_toast(
-			"Cannot find %s. Set Play Scene Path on TitleScreen."
-			% play_scene_path
-		)
+		_show_toast("Cannot find %s. Set Play Scene Path on TitleScreen." % play_scene_path)
 		return
 
 	_busy = true
 	play_requested.emit()
 
 	var tween := create_tween()
-	tween.tween_property(
-		_fade,
-		"modulate:a",
-		1.0,
-		fade_seconds
-	)
+	tween.tween_property(_fade, "modulate:a", 1.0, fade_seconds)
 
 	await tween.finished
 
-	var error: Error = get_tree().change_scene_to_file(
-		play_scene_path
-	)
+	var error: Error = get_tree().change_scene_to_file(play_scene_path)
 
 	if error != OK:
 		_busy = false
@@ -683,11 +587,7 @@ func _open_panel(panel: Control, opener: Control) -> void:
 
 	_overlay.visible = true
 
-	var back_button := panel.find_child(
-		"Back",
-		true,
-		false
-	) as Button
+	var back_button := panel.find_child("Back", true, false) as Button
 
 	if back_button != null:
 		back_button.grab_focus()
@@ -704,6 +604,7 @@ func _close_panel() -> void:
 # SETTINGS — ONE COPY ONLY
 # -------------------------------------------------------------------
 
+
 func _load_settings() -> void:
 	var error: Error = _cfg.load(SETTINGS_PATH)
 
@@ -711,9 +612,7 @@ func _load_settings() -> void:
 		return
 
 	var audio_pairs: Array = [
-		["master", "Master"],
-		["music", music_bus_name],
-		["sfx", sfx_bus_name]
+		["master", "Master"], ["music", music_bus_name], ["sfx", sfx_bus_name]
 	]
 
 	for pair in audio_pairs:
@@ -721,15 +620,10 @@ func _load_settings() -> void:
 		var bus_name: String = pair[1]
 
 		if _cfg.has_section_key("audio", key):
-			_apply_bus(
-				bus_name,
-				float(_cfg.get_value("audio", key))
-			)
+			_apply_bus(bus_name, float(_cfg.get_value("audio", key)))
 
 	if _cfg.has_section_key("video", "fullscreen"):
-		_apply_fullscreen(
-			bool(_cfg.get_value("video", "fullscreen"))
-		)
+		_apply_fullscreen(bool(_cfg.get_value("video", "fullscreen")))
 
 
 func _apply_bus(bus_name: String, linear: float) -> void:
@@ -740,22 +634,14 @@ func _apply_bus(bus_name: String, linear: float) -> void:
 
 	var safe_volume: float = clampf(linear, 0.0, 1.0)
 
-	AudioServer.set_bus_volume_db(
-		index,
-		linear_to_db(maxf(safe_volume, 0.0001))
-	)
+	AudioServer.set_bus_volume_db(index, linear_to_db(maxf(safe_volume, 0.0001)))
 
-	AudioServer.set_bus_mute(
-		index,
-		safe_volume <= 0.001
-	)
+	AudioServer.set_bus_mute(index, safe_volume <= 0.001)
 
 
 func _apply_fullscreen(enabled: bool) -> void:
 	var mode: DisplayServer.WindowMode = (
-		DisplayServer.WINDOW_MODE_FULLSCREEN
-		if enabled
-		else DisplayServer.WINDOW_MODE_WINDOWED
+		DisplayServer.WINDOW_MODE_FULLSCREEN if enabled else DisplayServer.WINDOW_MODE_WINDOWED
 	)
 
 	DisplayServer.window_set_mode(mode)
@@ -840,13 +726,9 @@ func _build_settings_rows() -> void:
 # STYLE HELPERS
 # -------------------------------------------------------------------
 
+
 func _with_alpha(color: Color, alpha: float) -> Color:
-	return Color(
-		color.r,
-		color.g,
-		color.b,
-		alpha
-	)
+	return Color(color.r, color.g, color.b, alpha)
 
 
 func _panel_style(
@@ -883,67 +765,27 @@ func _make_theme() -> Theme:
 		result.default_font = load(FONT_PATH) as Font
 
 	result.set_color("font_color", "Label", TEXT)
-	result.set_color(
-		"font_outline_color",
-		"Label",
-		Color(0, 0, 0, 0.85)
-	)
+	result.set_color("font_outline_color", "Label", Color(0, 0, 0, 0.85))
 	result.set_constant("outline_size", "Label", 3)
 	result.set_font_size("font_size", "Label", 16)
 
 	result.set_stylebox(
-		"panel",
-		"PanelContainer",
-		_panel_style(
-			BRONZE,
-			Color(0.078, 0.086, 0.11, 0.9)
-		)
+		"panel", "PanelContainer", _panel_style(BRONZE, Color(0.078, 0.086, 0.11, 0.9))
+	)
+
+	result.set_stylebox("normal", "Button", _panel_style(BRONZE_DIM, _with_alpha(MIDNIGHT, 0.92)))
+
+	result.set_stylebox("hover", "Button", _panel_style(BRONZE, _with_alpha(STONE, 0.95)))
+
+	result.set_stylebox(
+		"pressed", "Button", _panel_style(Color("e8c98a"), _with_alpha(MIDNIGHT, 1.0))
 	)
 
 	result.set_stylebox(
-		"normal",
-		"Button",
-		_panel_style(
-			BRONZE_DIM,
-			_with_alpha(MIDNIGHT, 0.92)
-		)
+		"focus", "Button", _panel_style(Color("e8c98a"), _with_alpha(STONE, 0.95), 6, 3)
 	)
 
-	result.set_stylebox(
-		"hover",
-		"Button",
-		_panel_style(
-			BRONZE,
-			_with_alpha(STONE, 0.95)
-		)
-	)
-
-	result.set_stylebox(
-		"pressed",
-		"Button",
-		_panel_style(
-			Color("e8c98a"),
-			_with_alpha(MIDNIGHT, 1.0)
-		)
-	)
-
-	result.set_stylebox(
-		"focus",
-		"Button",
-		_panel_style(
-			Color("e8c98a"),
-			_with_alpha(STONE, 0.95),
-			6,
-			3
-		)
-	)
-
-	for color_name in [
-		"font_color",
-		"font_hover_color",
-		"font_pressed_color",
-		"font_focus_color"
-	]:
+	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		result.set_color(color_name, "Button", TEXT)
 
 	result.set_font_size("font_size", "Button", 18)
@@ -959,20 +801,13 @@ func _make_theme() -> Theme:
 # TOAST NOTIFICATIONS
 # -------------------------------------------------------------------
 
+
 func _show_toast(message: String, color: Color = FIRE) -> void:
 	_toast_label.text = message
 	_toast_label.add_theme_color_override("font_color", color)
 
 	_toast.add_theme_stylebox_override(
-		"panel",
-		_panel_style(
-			color,
-			Color(0.078, 0.086, 0.11, 0.92),
-			8,
-			2,
-			22,
-			10
-		)
+		"panel", _panel_style(color, Color(0.078, 0.086, 0.11, 0.92), 8, 2, 22, 10)
 	)
 
 	_toast.visible = true
@@ -983,23 +818,10 @@ func _show_toast(message: String, color: Color = FIRE) -> void:
 
 	_toast_tween = create_tween()
 
-	_toast_tween.tween_property(
-		_toast,
-		"modulate:a",
-		1.0,
-		0.3
-	)
+	_toast_tween.tween_property(_toast, "modulate:a", 1.0, 0.3)
 
 	_toast_tween.tween_interval(3.0)
 
-	_toast_tween.tween_property(
-		_toast,
-		"modulate:a",
-		0.0,
-		0.5
-	)
+	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.5)
 
-	_toast_tween.tween_callback(
-		func() -> void:
-			_toast.visible = false
-	)
+	_toast_tween.tween_callback(func() -> void: _toast.visible = false)

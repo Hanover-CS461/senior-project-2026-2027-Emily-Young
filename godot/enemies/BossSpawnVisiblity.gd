@@ -26,9 +26,7 @@ func _ready() -> void:
 
 		_fight_started_connected = true
 	else:
-		push_warning(
-			"BossSpawnVisibility: Parent has no fight_started signal."
-		)
+		push_warning("BossSpawnVisibility: Parent has no fight_started signal.")
 
 
 func _process(_delta: float) -> void:

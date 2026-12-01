@@ -29,6 +29,11 @@ func _draw() -> void:
 			continue
 		draw_line(Vector2(x0, y), Vector2(x1, y), Color(color, (1.0 - dist) * 0.9), 2.0)
 	var d := 6.0
-	draw_colored_polygon(PackedVector2Array([Vector2(mid, y - d), Vector2(mid + d, y), Vector2(mid, y + d), Vector2(mid - d, y)]), color)
+	draw_colored_polygon(
+		PackedVector2Array(
+			[Vector2(mid, y - d), Vector2(mid + d, y), Vector2(mid, y + d), Vector2(mid - d, y)]
+		),
+		color
+	)
 	for off in [-24.0, 24.0]:
 		draw_circle(Vector2(mid + off, y), 2.0, Color(color, 0.8))

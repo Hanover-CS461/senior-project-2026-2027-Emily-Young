@@ -1,4 +1,3 @@
-
 extends CanvasLayer
 
 signal pause_opened
@@ -43,7 +42,8 @@ signal pause_closed
 	"Interact": "p2_interact"
 }
 
-@export_multiline var controls_text: String = "[b]Controls[/b]\n\n[i]Keyboard and controller controls are being configured.[/i]\n\nPause: Esc or gamepad Start."
+@export_multiline
+var controls_text: String = "[b]Controls[/b]\n\n[i]Keyboard and controller controls are being configured.[/i]\n\nPause: Esc or gamepad Start."
 
 @export_group("Analog Text Scrolling")
 @export var panel_scroll_speed: float = 350.0
@@ -105,9 +105,10 @@ func _ready() -> void:
 
 	_resume.pressed.connect(close)
 	_settings_btn.pressed.connect(func(): _open_sub(_settings_panel, _settings_btn))
-	_controls_btn.pressed.connect(func():
-		_controls_body.text = _build_controls_text()
-		_open_sub(_controls_panel, _controls_btn)
+	_controls_btn.pressed.connect(
+		func():
+			_controls_body.text = _build_controls_text()
+			_open_sub(_controls_panel, _controls_btn)
 	)
 	_menu_btn.pressed.connect(func(): _open_sub(_confirm_panel, _menu_btn))
 
@@ -125,6 +126,7 @@ func _ready() -> void:
 # =========================================================
 # PAUSE MENU INPUT
 # =========================================================
+
 
 func _input(event: InputEvent) -> void:
 	if _returning_to_menu:
@@ -180,10 +182,7 @@ func _is_pause_event(event: InputEvent) -> bool:
 		if (
 			key_event.pressed
 			and not key_event.echo
-			and (
-				key_event.keycode == KEY_ESCAPE
-				or key_event.physical_keycode == KEY_ESCAPE
-			)
+			and (key_event.keycode == KEY_ESCAPE or key_event.physical_keycode == KEY_ESCAPE)
 		):
 			return true
 
@@ -199,6 +198,7 @@ func _is_pause_event(event: InputEvent) -> bool:
 # =========================================================
 # CONTROLLER NAVIGATION AND ANALOG SCROLLING
 # =========================================================
+
 
 func _process(delta: float) -> void:
 	if not _root.visible or _returning_to_menu:
@@ -313,10 +313,7 @@ func _adjust_focused_control(direction: float, delta: float) -> void:
 		var slider := focused as HSlider
 
 		slider.value += (
-			direction
-			* delta
-			* slider_adjust_speed
-			* (slider.max_value - slider.min_value)
+			direction * delta * slider_adjust_speed * (slider.max_value - slider.min_value)
 		)
 
 
@@ -332,15 +329,14 @@ func _scroll_controls_text(look: Vector2, delta: float) -> void:
 	var scroll_amount: float = look.y * panel_scroll_speed * delta
 
 	scrollbar.value = clampf(
-		scrollbar.value + scroll_amount,
-		scrollbar.min_value,
-		scrollbar.max_value
+		scrollbar.value + scroll_amount, scrollbar.min_value, scrollbar.max_value
 	)
 
 
 # =========================================================
 # PUBLIC API
 # =========================================================
+
 
 func open() -> void:
 	if _root.visible or _returning_to_menu:
@@ -389,6 +385,7 @@ func is_open() -> bool:
 # PANELS
 # =========================================================
 
+
 func _show_only(panel: Control) -> void:
 	for p in [_main_panel, _settings_panel, _controls_panel, _confirm_panel]:
 		p.visible = p == panel
@@ -420,15 +417,13 @@ func _back_to_main() -> void:
 # RETURN TO MAIN MENU - FULL SESSION RESET
 # =========================================================
 
+
 func _return_to_main_menu() -> void:
 	if _returning_to_menu:
 		return
 
 	if not ResourceLoader.exists(main_menu_scene_path):
-		_show_toast(
-			"Cannot find %s. Check Main Menu Scene Path."
-			% main_menu_scene_path
-		)
+		_show_toast("Cannot find %s. Check Main Menu Scene Path." % main_menu_scene_path)
 		_back_to_main()
 		return
 
@@ -443,36 +438,28 @@ func _return_to_main_menu() -> void:
 		if game_manager.has_method("clear_game_session"):
 			game_manager.call("clear_game_session")
 		else:
-			push_error(
-				"PauseMenu: GameManager is missing clear_game_session()."
-			)
+			push_error("PauseMenu: GameManager is missing clear_game_session().")
 			_returning_to_menu = false
 			return
 	else:
-		push_error(
-			"PauseMenu: GameManager Autoload could not be found."
-		)
+		push_error("PauseMenu: GameManager Autoload could not be found.")
 		_returning_to_menu = false
 		return
 
 	get_tree().paused = false
 	Input.mouse_mode = _prev_mouse_mode
 
-	var error: Error = get_tree().change_scene_to_file(
-		main_menu_scene_path
-	)
+	var error: Error = get_tree().change_scene_to_file(main_menu_scene_path)
 
 	if error != OK:
-		push_error(
-			"PauseMenu: Could not load title screen: "
-			+ main_menu_scene_path
-		)
+		push_error("PauseMenu: Could not load title screen: " + main_menu_scene_path)
 		_returning_to_menu = false
 
 
 # =========================================================
 # CONTROLS PANEL
 # =========================================================
+
 
 func _input_hint(action: String) -> String:
 	if action == "" or not InputMap.has_action(action):
@@ -483,7 +470,9 @@ func _input_hint(action: String) -> String:
 	for event in InputMap.action_get_events(action):
 		if event is InputEventKey:
 			var key_event := event as InputEventKey
-			var code := key_event.physical_keycode if key_event.physical_keycode != 0 else key_event.keycode
+			var code := (
+				key_event.physical_keycode if key_event.physical_keycode != 0 else key_event.keycode
+			)
 			parts.append(OS.get_keycode_string(code))
 
 		elif event is InputEventJoypadButton:
@@ -525,10 +514,7 @@ func _build_controls_text() -> String:
 			var action := String(controls[label])
 			var hint := _input_hint(action)
 
-			lines.append("    %s - %s" % [
-				String(label),
-				hint if hint != "" else "not set"
-			])
+			lines.append("    %s - %s" % [String(label), hint if hint != "" else "not set"])
 
 		lines.append("")
 
@@ -542,6 +528,7 @@ func _build_controls_text() -> String:
 # =========================================================
 # STYLE
 # =========================================================
+
 
 func _panel_style(
 	border: Color,
@@ -577,8 +564,7 @@ func _make_theme() -> Theme:
 	theme_resource.set_font_size("font_size", "Label", 16)
 
 	theme_resource.set_stylebox(
-		"panel", "PanelContainer",
-		_panel_style(BRONZE, Color(0.078, 0.086, 0.11, 0.94))
+		"panel", "PanelContainer", _panel_style(BRONZE, Color(0.078, 0.086, 0.11, 0.94))
 	)
 
 	theme_resource.set_stylebox("normal", "Button", _panel_style(BRONZE_DIM, MIDNIGHT))
@@ -617,9 +603,7 @@ func _style_menu_buttons() -> void:
 		button.add_theme_stylebox_override(
 			"hover", _menu_style(Color(0.1, 0.12, 0.18, 0.78), BRONZE)
 		)
-		button.add_theme_stylebox_override(
-			"focus", _menu_style(Color(0.1, 0.12, 0.18, 0.78), GOLD)
-		)
+		button.add_theme_stylebox_override("focus", _menu_style(Color(0.1, 0.12, 0.18, 0.78), GOLD))
 		button.add_theme_stylebox_override(
 			"pressed", _menu_style(Color(0.14, 0.17, 0.25, 0.9), GOLD)
 		)
@@ -628,12 +612,8 @@ func _style_menu_buttons() -> void:
 		button.add_theme_color_override("font_focus_color", Color.WHITE)
 		button.mouse_entered.connect(button.grab_focus)
 
-	_confirm_btn.add_theme_stylebox_override(
-		"normal", _panel_style(FIRE.darkened(0.3), MIDNIGHT)
-	)
-	_confirm_btn.add_theme_stylebox_override(
-		"focus", _panel_style(FIRE, STONE, 6, 3)
-	)
+	_confirm_btn.add_theme_stylebox_override("normal", _panel_style(FIRE.darkened(0.3), MIDNIGHT))
+	_confirm_btn.add_theme_stylebox_override("focus", _panel_style(FIRE, STONE, 6, 3))
 
 
 func _show_toast(message: String) -> void:
@@ -661,13 +641,12 @@ func _show_toast(message: String) -> void:
 # SETTINGS
 # =========================================================
 
+
 func _load_settings() -> void:
 	_cfg.load(SETTINGS_PATH)
 
 	var audio_pairs: Array = [
-		["master", "Master"],
-		["music", music_bus_name],
-		["sfx", sfx_bus_name]
+		["master", "Master"], ["music", music_bus_name], ["sfx", sfx_bus_name]
 	]
 
 	for pair in audio_pairs:
@@ -676,7 +655,6 @@ func _load_settings() -> void:
 
 		if _cfg.has_section_key("audio", setting_key):
 			_apply_bus(bus_name, float(_cfg.get_value("audio", setting_key)))
-
 
 	if _cfg.has_section_key("video", "fullscreen"):
 		_apply_fullscreen(bool(_cfg.get_value("video", "fullscreen")))
@@ -694,9 +672,7 @@ func _apply_bus(bus_name: String, linear: float) -> void:
 
 func _apply_fullscreen(enabled: bool) -> void:
 	var mode := (
-		DisplayServer.WINDOW_MODE_FULLSCREEN
-		if enabled
-		else DisplayServer.WINDOW_MODE_WINDOWED
+		DisplayServer.WINDOW_MODE_FULLSCREEN if enabled else DisplayServer.WINDOW_MODE_WINDOWED
 	)
 	DisplayServer.window_set_mode(mode)
 

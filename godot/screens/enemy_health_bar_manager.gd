@@ -1,4 +1,3 @@
-
 extends Node3D
 ## Enemy health bars for a crowded split-screen game.
 ##
@@ -7,11 +6,7 @@ extends Node3D
 ##
 ## Boss: screen-space health bar.
 
-@export var enemy_groups: Array[String] = [
-	"enemies",
-	"gate_minions",
-	"boss_summons"
-]
+@export var enemy_groups: Array[String] = ["enemies", "gate_minions", "boss_summons"]
 
 @export var show_seconds: float = 4.0
 @export var fade_seconds: float = 0.8
@@ -110,6 +105,7 @@ func _process(delta: float) -> void:
 # PROPERTY HELPERS
 # ============================================================
 
+
 func has_property(object: Object, property_name: String) -> bool:
 	if object == null or not is_instance_valid(object):
 		return false
@@ -160,6 +156,7 @@ func enemy_is_dead(enemy: Object) -> bool:
 # ============================================================
 # ENEMY SCANNING
 # ============================================================
+
 
 func scan_for_enemies() -> void:
 	for group_name in enemy_groups:
@@ -216,19 +213,13 @@ func register_enemy(enemy: Node) -> void:
 
 	connect_enemy_health_signal(enemy, id)
 
-	print(
-		"HEALTH BAR REGISTERED: ",
-		enemy.name,
-		" | HP: ",
-		hp,
-		"/",
-		max_hp
-	)
+	print("HEALTH BAR REGISTERED: ", enemy.name, " | HP: ", hp, "/", max_hp)
 
 
 # ============================================================
 # HEALTH SIGNAL CONNECTION
 # ============================================================
+
 
 func connect_enemy_health_signal(enemy: Node, id: int) -> void:
 	if not is_instance_valid(enemy):
@@ -238,10 +229,7 @@ func connect_enemy_health_signal(enemy: Node, id: int) -> void:
 		print("WARNING: ", enemy.name, " has no health_changed signal.")
 		return
 
-	var callback = Callable(
-		self,
-		"_on_enemy_health_changed"
-	).bind(id)
+	var callback = Callable(self, "_on_enemy_health_changed").bind(id)
 
 	if enemy.is_connected("health_changed", callback):
 		return
@@ -251,16 +239,10 @@ func connect_enemy_health_signal(enemy: Node, id: int) -> void:
 	if result == OK:
 		print("HEALTH SIGNAL CONNECTED: ", enemy.name)
 	else:
-		push_warning(
-			"Could not connect health_changed for " + enemy.name
-		)
+		push_warning("Could not connect health_changed for " + enemy.name)
 
 
-func _on_enemy_health_changed(
-	current_health: float,
-	maximum_health: float,
-	id: int
-) -> void:
+func _on_enemy_health_changed(current_health: float, maximum_health: float, id: int) -> void:
 	if not tracked.has(id):
 		print("WARNING: Health signal received for an untracked enemy.")
 		return
@@ -281,16 +263,13 @@ func _on_enemy_health_changed(
 		)
 
 	data["last_hp"] = current_health
-	data["max_hp"] = max(
-		float(data["max_hp"]),
-		maximum_health,
-		current_health
-	)
+	data["max_hp"] = max(float(data["max_hp"]), maximum_health, current_health)
 
 
 # ============================================================
 # FLOATING HEALTH BARS
 # ============================================================
+
 
 func update_enemy(id: int) -> void:
 	if not tracked.has(id):
@@ -309,10 +288,7 @@ func update_enemy(id: int) -> void:
 
 	var hp = get_enemy_hp(enemy)
 
-	data["max_hp"] = max(
-		float(data["max_hp"]),
-		get_enemy_max_hp(enemy, float(data["max_hp"]))
-	)
+	data["max_hp"] = max(float(data["max_hp"]), get_enemy_max_hp(enemy, float(data["max_hp"])))
 
 	# Fallback damage detection.
 	if hp < float(data["last_hp"]) - 0.001:
@@ -328,19 +304,14 @@ func update_enemy(id: int) -> void:
 	# Those properties control enemy AI, not health-bar visibility.
 
 	if not dead and hp > 0.0:
-		var age = (
-			Time.get_ticks_msec() / 1000.0
-			- float(data["last_hit"])
-		)
+		var age = Time.get_ticks_msec() / 1000.0 - float(data["last_hit"])
 
 		if show_when_full or age < show_seconds:
 			alpha = 1.0
 
 		elif age < show_seconds + fade_seconds:
 			if fade_seconds > 0.0:
-				alpha = 1.0 - (
-					(age - show_seconds) / fade_seconds
-				)
+				alpha = 1.0 - ((age - show_seconds) / fade_seconds)
 
 	# Distance check.
 	if alpha > 0.0:
@@ -361,39 +332,23 @@ func update_enemy(id: int) -> void:
 		var top = compute_top(enemy)
 		data["top"] = top
 
-		var width = clampf(
-			top * bar_width_factor,
-			0.4,
-			1.1
-		)
+		var width = clampf(top * bar_width_factor, 0.4, 1.1)
 
-		data["quad"].size = Vector2(
-			width,
-			width * 0.13
-		)
+		data["quad"].size = Vector2(width, width * 0.13)
 
 	mesh.visible = true
 
-	mesh.global_position = (
-		enemy.global_position
-		+ Vector3.UP * (float(data["top"]) + 0.12)
-	)
+	mesh.global_position = (enemy.global_position + Vector3.UP * (float(data["top"]) + 0.12))
 
 	var max_hp = maxf(float(data["max_hp"]), 1.0)
 
-	mesh.set_instance_shader_parameter(
-		"ratio",
-		clampf(hp / max_hp, 0.0, 1.0)
-	)
+	mesh.set_instance_shader_parameter("ratio", clampf(hp / max_hp, 0.0, 1.0))
 
 	mesh.set_instance_shader_parameter("opacity", alpha)
 
 
 func age_for_debug(data: Dictionary) -> float:
-	return (
-		Time.get_ticks_msec() / 1000.0
-		- float(data["last_hit"])
-	)
+	return Time.get_ticks_msec() / 1000.0 - float(data["last_hit"])
 
 
 func compute_top(enemy: Node3D) -> float:
@@ -410,21 +365,13 @@ func compute_top(enemy: Node3D) -> float:
 	var top: float = 0.0
 	var found: bool = false
 
-	for m in visual_root.find_children(
-		"*",
-		"MeshInstance3D",
-		true,
-		false
-	):
+	for m in visual_root.find_children("*", "MeshInstance3D", true, false):
 		var box = m.get_aabb()
 		var xform = m.global_transform
 
 		for i in range(8):
 			var corner = xform * box.get_endpoint(i)
-			top = maxf(
-				top,
-				corner.y - enemy.global_position.y
-			)
+			top = maxf(top, corner.y - enemy.global_position.y)
 
 			found = true
 
@@ -439,10 +386,7 @@ func nearest_player_distance(node: Node3D) -> float:
 
 	for p in [player1, player2]:
 		if p != null and is_instance_valid(p):
-			best = minf(
-				best,
-				node.global_position.distance_to(p.global_position)
-			)
+			best = minf(best, node.global_position.distance_to(p.global_position))
 
 	return best
 
@@ -450,6 +394,7 @@ func nearest_player_distance(node: Node3D) -> float:
 # ============================================================
 # BOSS BAR
 # ============================================================
+
 
 func build_boss_ui() -> void:
 	var layer = CanvasLayer.new()
@@ -488,10 +433,7 @@ func build_boss_ui() -> void:
 	boss_name_label.text = boss_name
 	boss_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boss_name_label.add_theme_font_size_override("font_size", 15)
-	boss_name_label.add_theme_color_override(
-		"font_color",
-		Color(0.85, 0.65, 1.0)
-	)
+	boss_name_label.add_theme_color_override("font_color", Color(0.85, 0.65, 1.0))
 	box.add_child(boss_name_label)
 
 	boss_bar = ProgressBar.new()
@@ -515,36 +457,24 @@ func build_boss_ui() -> void:
 	boss_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boss_hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	boss_hp_label.add_theme_font_size_override("font_size", 13)
-	boss_hp_label.add_theme_color_override(
-		"font_outline_color",
-		Color.BLACK
-	)
+	boss_hp_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	boss_hp_label.add_theme_constant_override("outline_size", 5)
 	boss_hp_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	boss_bar.add_child(boss_hp_label)
-	boss_hp_label.set_anchors_and_offsets_preset(
-		Control.PRESET_FULL_RECT
-	)
+	boss_hp_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	boss_status = Label.new()
 	boss_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boss_status.add_theme_font_size_override("font_size", 13)
-	boss_status.add_theme_color_override(
-		"font_color",
-		Color(0.55, 0.8, 1.0)
-	)
+	boss_status.add_theme_color_override("font_color", Color(0.55, 0.8, 1.0))
 	box.add_child(boss_status)
 
 
 func update_boss(delta: float) -> void:
 	var boss = get_tree().get_first_node_in_group(boss_group)
 
-	if (
-		boss == null
-		or not is_instance_valid(boss)
-		or not has_property(boss, "health")
-	):
+	if boss == null or not is_instance_valid(boss) or not has_property(boss, "health"):
 		boss_panel.visible = false
 		return
 
@@ -569,16 +499,9 @@ func update_boss(delta: float) -> void:
 	max_hp = maxf(max_hp, 1.0)
 
 	boss_bar.max_value = max_hp
-	boss_bar.value = lerpf(
-		boss_bar.value,
-		hp,
-		minf(1.0, delta * 6.0)
-	)
+	boss_bar.value = lerpf(boss_bar.value, hp, minf(1.0, delta * 6.0))
 
-	boss_hp_label.text = "%d / %d" % [
-		int(ceil(hp)),
-		int(round(max_hp))
-	]
+	boss_hp_label.text = "%d / %d" % [int(ceil(hp)), int(round(max_hp))]
 
 	# Shielded while summons remain alive.
 	var alive = 0
@@ -590,10 +513,9 @@ func update_boss(delta: float) -> void:
 				alive += 1
 
 	if alive > 0:
-		boss_status.text = "Shielded by %d summon%s - defeat them!" % [
-			alive,
-			"" if alive == 1 else "s"
-		]
+		boss_status.text = (
+			"Shielded by %d summon%s - defeat them!" % [alive, "" if alive == 1 else "s"]
+		)
 
 		boss_fill.bg_color = Color(0.45, 0.55, 0.75)
 

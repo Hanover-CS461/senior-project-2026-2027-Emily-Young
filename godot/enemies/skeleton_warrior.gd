@@ -1,4 +1,3 @@
-
 extends CharacterBody3D
 
 signal health_changed(current_health, maximum_health)
@@ -27,7 +26,6 @@ signal died(enemy)
 
 var spawn_scale_applied: bool = false
 
-
 # ==================================================
 # ANIMATIONS
 # ==================================================
@@ -51,7 +49,6 @@ var anim_attack_options: Array[String] = [
 	"Rig_Medium_CombatMelee/Melee_2H_Attack_Spin"
 ]
 
-
 # ==================================================
 # REFERENCES
 # ==================================================
@@ -59,7 +56,6 @@ var anim_attack_options: Array[String] = [
 var visual_model: Node3D
 var animation_player: AnimationPlayer
 var fight_area: Area3D
-
 
 # ==================================================
 # STATE
@@ -88,10 +84,10 @@ var flinch_timer := 0.0
 
 var current_target: Node3D
 
-
 # ==================================================
 # READY
 # ==================================================
+
 
 func _ready() -> void:
 	max_health = health
@@ -112,13 +108,9 @@ func _ready() -> void:
 
 	visual_model = scene_root as Node3D
 
-	animation_player = scene_root.find_child(
-		"AnimationPlayer", true, false
-	) as AnimationPlayer
+	animation_player = scene_root.find_child("AnimationPlayer", true, false) as AnimationPlayer
 
-	fight_area = scene_root.find_child(
-		"FightArea", true, false
-	) as Area3D
+	fight_area = scene_root.find_child("FightArea", true, false) as Area3D
 
 	if visual_model == null:
 		push_error("Skeleton Bruiser: Could not find Skeleton_Warrior.")
@@ -151,6 +143,7 @@ func _ready() -> void:
 # SPAWN VISUAL SCALING
 # ==================================================
 
+
 func apply_spawn_scale() -> void:
 	if spawn_scale_applied:
 		return
@@ -175,6 +168,7 @@ func apply_spawn_scale() -> void:
 # ==================================================
 # FIGHT AREA / ACTIVATION
 # ==================================================
+
 
 func _on_fight_area_body_entered(body: Node3D) -> void:
 	if not is_alive or is_awake or is_waking:
@@ -255,6 +249,7 @@ func wake_up() -> void:
 # PHYSICS
 # ==================================================
 
+
 func _physics_process(delta: float) -> void:
 	if not is_alive or not is_awake or is_waking:
 		return
@@ -303,6 +298,7 @@ func _physics_process(delta: float) -> void:
 # SYNCHRONIZED MOVEMENT
 # ==================================================
 
+
 func move_and_slide_synced() -> void:
 	if not is_instance_valid(visual_model):
 		move_and_slide()
@@ -321,6 +317,7 @@ func move_and_slide_synced() -> void:
 # ==================================================
 # PLAYER DETECTION
 # ==================================================
+
 
 func get_closest_player() -> Node3D:
 	var closest_player: Node3D = null
@@ -341,10 +338,7 @@ func get_closest_player() -> Node3D:
 			continue
 
 		var player_node := player as Node3D
-		var distance := get_flat_distance(
-			global_position,
-			player_node.global_position
-		)
+		var distance := get_flat_distance(global_position, player_node.global_position)
 
 		if distance < closest_distance:
 			closest_distance = distance
@@ -363,6 +357,7 @@ func get_flat_distance(first: Vector3, second: Vector3) -> float:
 # MOVEMENT / COMBAT
 # ==================================================
 
+
 func process_combat_movement() -> void:
 	current_target = get_closest_player()
 
@@ -372,10 +367,7 @@ func process_combat_movement() -> void:
 		raise_shield()
 		return
 
-	var distance := get_flat_distance(
-		global_position,
-		current_target.global_position
-	)
+	var distance := get_flat_distance(global_position, current_target.global_position)
 
 	face_player(current_target)
 
@@ -409,10 +401,7 @@ func face_player(player: Node3D) -> void:
 	direction.y = 0.0
 
 	if direction.length_squared() > 0.001:
-		visual_model.look_at(
-			visual_model.global_position + direction,
-			Vector3.UP
-		)
+		visual_model.look_at(visual_model.global_position + direction, Vector3.UP)
 
 		visual_model.rotate_y(PI)
 
@@ -420,6 +409,7 @@ func face_player(player: Node3D) -> void:
 # ==================================================
 # SHIELD
 # ==================================================
+
 
 func raise_shield() -> void:
 	if not is_alive or not is_awake:
@@ -452,6 +442,7 @@ func play_shield_hit() -> void:
 # ==================================================
 # ATTACKING
 # ==================================================
+
 
 func start_attack() -> void:
 	if not is_alive or is_attacking or not can_attack:
@@ -505,10 +496,7 @@ func perform_attack_damage() -> void:
 	if current_target == null:
 		return
 
-	var distance := get_flat_distance(
-		global_position,
-		current_target.global_position
-	)
+	var distance := get_flat_distance(global_position, current_target.global_position)
 
 	if distance > attack_range:
 		return
@@ -531,6 +519,7 @@ func finish_attack() -> void:
 # ==================================================
 # DAMAGE
 # ==================================================
+
 
 func take_damage(amount: float) -> void:
 	print("--------------------------------")
@@ -601,6 +590,7 @@ func flinch() -> void:
 # ANIMATION HELPERS
 # ==================================================
 
+
 func play_animation(animation_name: String) -> void:
 	if animation_player == null:
 		return
@@ -628,6 +618,7 @@ func get_animation_length(animation_name: String) -> float:
 # ==================================================
 # DEATH COLLISION
 # ==================================================
+
 
 func disable_death_collision() -> void:
 	# Remove the CharacterBody3D from all physics collisions.
@@ -659,6 +650,7 @@ func _disable_collision_shapes(node: Node) -> void:
 # ==================================================
 # DEATH
 # ==================================================
+
 
 func die() -> void:
 	if not is_alive:
@@ -694,6 +686,7 @@ func die() -> void:
 # FADE OUT
 # ==================================================
 
+
 func fade_out() -> void:
 	var meshes: Array[MeshInstance3D] = []
 	_find_meshes(visual_model, meshes)
@@ -713,20 +706,12 @@ func fade_out() -> void:
 			if new_material == null:
 				continue
 
-			mesh_instance.set_surface_override_material(
-				surface_index,
-				new_material
-			)
+			mesh_instance.set_surface_override_material(surface_index, new_material)
 
 			new_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
 			var tween := create_tween()
-			tween.tween_property(
-				new_material,
-				"albedo_color:a",
-				0.0,
-				fade_time
-			)
+			tween.tween_property(new_material, "albedo_color:a", 0.0, fade_time)
 
 	await get_tree().create_timer(fade_time).timeout
 

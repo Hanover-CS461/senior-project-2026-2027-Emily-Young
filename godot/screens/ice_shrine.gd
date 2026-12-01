@@ -1,4 +1,3 @@
-
 extends Area3D
 
 var puzzle_controller: Node = null
@@ -45,41 +44,23 @@ func _ready() -> void:
 
 	puzzle_controller = puzzle_room.get_node_or_null("PuzzleController")
 
-	water_surface = puzzle_room.find_child(
-		"Water_Surface", true, false
-	) as Node3D
+	water_surface = puzzle_room.find_child("Water_Surface", true, false) as Node3D
 
-	ice_surface = puzzle_room.find_child(
-		"Ice_Surface", true, false
-	) as Node3D
+	ice_surface = puzzle_room.find_child("Ice_Surface", true, false) as Node3D
 
-	frozen_formations = puzzle_room.find_child(
-		"Ice_Formations_Frozen", true, false
-	) as Node3D
+	frozen_formations = puzzle_room.find_child("Ice_Formations_Frozen", true, false) as Node3D
 
-	ice_crystal = puzzle_room.find_child(
-		"Ice_Crystal", true, false
-	) as Node3D
+	ice_crystal = puzzle_room.find_child("Ice_Crystal", true, false) as Node3D
 
-	small_crystal_1 = puzzle_room.find_child(
-		"Ice_Crystal_Small_1", true, false
-	) as Node3D
+	small_crystal_1 = puzzle_room.find_child("Ice_Crystal_Small_1", true, false) as Node3D
 
-	small_crystal_2 = puzzle_room.find_child(
-		"Ice_Crystal_Small_2", true, false
-	) as Node3D
+	small_crystal_2 = puzzle_room.find_child("Ice_Crystal_Small_2", true, false) as Node3D
 
-	small_crystal_3 = puzzle_room.find_child(
-		"Ice_Crystal_Small_3", true, false
-	) as Node3D
+	small_crystal_3 = puzzle_room.find_child("Ice_Crystal_Small_3", true, false) as Node3D
 
-	crystal_light = puzzle_room.find_child(
-		"Ice_Crystal_Light", true, false
-	) as Node3D
+	crystal_light = puzzle_room.find_child("Ice_Crystal_Light", true, false) as Node3D
 
-	lever_indicator = puzzle_room.find_child(
-		"Ice_Lever_Indicator", true, false
-	) as MeshInstance3D
+	lever_indicator = puzzle_room.find_child("Ice_Lever_Indicator", true, false) as MeshInstance3D
 
 	set_visual_visible(water_surface, false)
 	set_visual_visible(ice_surface, false)
@@ -108,10 +89,8 @@ func _ready() -> void:
 # VISUAL HELPERS
 # ==========================================
 
-func set_visual_visible(
-	visual: Node3D,
-	should_be_visible: bool
-) -> void:
+
+func set_visual_visible(visual: Node3D, should_be_visible: bool) -> void:
 	if is_instance_valid(visual):
 		visual.visible = should_be_visible
 
@@ -140,34 +119,23 @@ func set_indicator_glow(is_bright: bool) -> void:
 	var updated_material := false
 
 	for surface_index in range(surface_count):
-		var original_material: Material = (
-			lever_indicator.get_active_material(surface_index)
-		)
+		var original_material: Material = lever_indicator.get_active_material(surface_index)
 
 		if original_material is StandardMaterial3D:
-			var new_material := (
-				original_material.duplicate() as StandardMaterial3D
-			)
+			var new_material := original_material.duplicate() as StandardMaterial3D
 
 			new_material.emission_enabled = true
 			new_material.emission = target_color
 			new_material.emission_energy_multiplier = target_energy
 
-			lever_indicator.set_surface_override_material(
-				surface_index,
-				new_material
-			)
+			lever_indicator.set_surface_override_material(surface_index, new_material)
 
 			updated_material = true
 
 	if lever_indicator.material_override is StandardMaterial3D:
-		var original_override := (
-			lever_indicator.material_override as StandardMaterial3D
-		)
+		var original_override := lever_indicator.material_override as StandardMaterial3D
 
-		var new_override := (
-			original_override.duplicate() as StandardMaterial3D
-		)
+		var new_override := original_override.duplicate() as StandardMaterial3D
 
 		new_override.emission_enabled = true
 		new_override.emission = target_color
@@ -178,8 +146,10 @@ func set_indicator_glow(is_bright: bool) -> void:
 
 	if not updated_material:
 		push_warning(
-			"Ice Shrine: Indicator has no StandardMaterial3D material. "
-			+ "Check its material settings."
+			(
+				"Ice Shrine: Indicator has no StandardMaterial3D material. "
+				+ "Check its material settings."
+			)
 		)
 
 
@@ -225,16 +195,13 @@ func check_missing_visuals() -> void:
 	if missing_count == 0:
 		print("DEBUG: All Ice Shrine visuals found.")
 	else:
-		print(
-			"DEBUG: Missing ",
-			missing_count,
-			" Ice Shrine visual node(s)."
-		)
+		print("DEBUG: Missing ", missing_count, " Ice Shrine visual node(s).")
 
 
 # ==========================================
 # MAGE ICE SPELL
 # ==========================================
+
 
 func receive_spell(spell_name: String) -> void:
 	print("DEBUG: Ice Shrine received spell: ", spell_name)
@@ -250,6 +217,7 @@ func receive_spell(spell_name: String) -> void:
 # STAGE 1: START WATER
 # ==========================================
 
+
 func start_water() -> void:
 	print("DEBUG: Knight interacted with the water inlet.")
 
@@ -262,9 +230,7 @@ func start_water() -> void:
 		return
 
 	if water_surface == null:
-		push_error(
-			"Ice Shrine: Cannot start water; Water_Surface is missing."
-		)
+		push_error("Ice Shrine: Cannot start water; Water_Surface is missing.")
 		return
 
 	water_started = true
@@ -277,6 +243,7 @@ func start_water() -> void:
 # ==========================================
 # STAGE 2: FREEZE CHANNEL
 # ==========================================
+
 
 func freeze_channel() -> void:
 	print("DEBUG: Attempting to freeze the Ice Shrine channel.")
@@ -311,9 +278,7 @@ func freeze_channel() -> void:
 		if puzzle_controller.has_method("set_station_in_progress"):
 			puzzle_controller.set_station_in_progress("ice")
 		else:
-			push_warning(
-				"PuzzleController is missing set_station_in_progress()."
-			)
+			push_warning("PuzzleController is missing set_station_in_progress().")
 
 	print("The Mage freezes the channel!")
 	print("The Ice Shrine lever is now enabled.")
@@ -322,6 +287,7 @@ func freeze_channel() -> void:
 # ==========================================
 # STAGE 3: PULL LEVER
 # ==========================================
+
 
 func pull_lever() -> void:
 	print("DEBUG: Knight interacted with the Ice Shrine lever.")

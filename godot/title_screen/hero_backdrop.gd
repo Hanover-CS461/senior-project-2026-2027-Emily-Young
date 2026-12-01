@@ -1,4 +1,3 @@
-
 extends Control
 
 @export var knight_color: Color = Color("d9b36c")
@@ -28,7 +27,28 @@ const KNIGHT_STYLES := [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 2, 3]
 
 const MAGE_PARTS := [
 	[-0.1, 0.72, 0.1, 0.72, 0.26, 0.2, 0.3, 0.04, -0.3, 0.06, -0.26, 0.2],
-	[-0.12, 0.7, 0.12, 0.7, 0.19, 0.35, 0.22, 0, 0.12, 0.04, 0.05, 0, -0.03, 0.05, -0.12, 0, -0.22, 0.01, -0.18, 0.35],
+	[
+		-0.12,
+		0.7,
+		0.12,
+		0.7,
+		0.19,
+		0.35,
+		0.22,
+		0,
+		0.12,
+		0.04,
+		0.05,
+		0,
+		-0.03,
+		0.05,
+		-0.12,
+		0,
+		-0.22,
+		0.01,
+		-0.18,
+		0.35
+	],
 	[-0.05, 0.72, 0.05, 0.72, 0.06, 0.8, 0, 0.84, -0.06, 0.8],
 	[0.11, 0.68, 0.17, 0.66, 0.3, 0.52, 0.27, 0.47],
 	[-0.11, 0.68, -0.17, 0.66, -0.19, 0.48, -0.14, 0.46],
@@ -75,11 +95,7 @@ func _with_alpha(color: Color, alpha: float) -> Color:
 
 
 func _arch(
-	cx: float,
-	ground: float,
-	width: float,
-	height: float,
-	segments: int = 14
+	cx: float, ground: float, width: float, height: float, segments: int = 14
 ) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	points.append(Vector2(cx - width, ground))
@@ -87,12 +103,7 @@ func _arch(
 
 	for i in range(1, segments):
 		var angle: float = PI + PI * float(i) / float(segments)
-		points.append(
-			Vector2(
-				cx + cos(angle) * width,
-				ground - height + sin(angle) * width
-			)
-		)
+		points.append(Vector2(cx + cos(angle) * width, ground - height + sin(angle) * width))
 
 	points.append(Vector2(cx + width, ground - height))
 	points.append(Vector2(cx + width, ground))
@@ -100,11 +111,7 @@ func _arch(
 	return points
 
 
-func _scaled_about(
-	points: PackedVector2Array,
-	focal: Vector2,
-	factor: float
-) -> PackedVector2Array:
+func _scaled_about(points: PackedVector2Array, focal: Vector2, factor: float) -> PackedVector2Array:
 	var result := PackedVector2Array()
 
 	for point in points:
@@ -114,10 +121,7 @@ func _scaled_about(
 
 
 func _poly(
-	points: PackedVector2Array,
-	fill: Color,
-	rim: Color = Color(0, 0, 0, 0),
-	rim_width: float = 1.5
+	points: PackedVector2Array, fill: Color, rim: Color = Color(0, 0, 0, 0), rim_width: float = 1.5
 ) -> void:
 	if points.size() < 3:
 		return
@@ -130,57 +134,43 @@ func _poly(
 		draw_polyline(loop, rim, rim_width, true)
 
 
-func _hero(
-	data: Array,
-	styles: Array,
-	origin: Vector2,
-	hero_scale: float,
-	rim: Color
-) -> void:
+func _hero(data: Array, styles: Array, origin: Vector2, hero_scale: float, rim: Color) -> void:
 	for i in range(data.size()):
 		var flat: Array = data[i]
 		var points := PackedVector2Array()
 
 		for k in range(0, flat.size(), 2):
-			points.append(
-				origin
-				+ Vector2(float(flat[k]), -float(flat[k + 1])) * hero_scale
-			)
+			points.append(origin + Vector2(float(flat[k]), -float(flat[k + 1])) * hero_scale)
 
 		var style_index: int = int(styles[i])
-		_poly(
-			points,
-			FILLS[style_index],
-			_with_alpha(rim, 0.55),
-			1.5
-		)
+		_poly(points, FILLS[style_index], _with_alpha(rim, 0.55), 1.5)
 
 
 func _flame(flame_position: Vector2, height: float, phase: float) -> void:
-	var flicker: float = (
-		1.0
-		+ 0.12 * sin(_t * 7.0 + phase)
-		+ 0.06 * sin(_t * 12.3 + phase * 2.0)
-	)
+	var flicker: float = 1.0 + 0.12 * sin(_t * 7.0 + phase) + 0.06 * sin(_t * 12.3 + phase * 2.0)
 	var width: float = height * 0.32
 
 	_poly(
-		PackedVector2Array([
-			flame_position + Vector2(-width, 0),
-			flame_position + Vector2(-width * 0.7, -height * 0.5 * flicker),
-			flame_position + Vector2(0, -height * flicker),
-			flame_position + Vector2(width * 0.7, -height * 0.5 * flicker),
-			flame_position + Vector2(width, 0)
-		]),
+		PackedVector2Array(
+			[
+				flame_position + Vector2(-width, 0),
+				flame_position + Vector2(-width * 0.7, -height * 0.5 * flicker),
+				flame_position + Vector2(0, -height * flicker),
+				flame_position + Vector2(width * 0.7, -height * 0.5 * flicker),
+				flame_position + Vector2(width, 0)
+			]
+		),
 		Color(1.0, 0.45, 0.12, 0.9)
 	)
 
 	_poly(
-		PackedVector2Array([
-			flame_position + Vector2(-width * 0.5, 0),
-			flame_position + Vector2(0, -height * 0.65 * flicker),
-			flame_position + Vector2(width * 0.5, 0)
-		]),
+		PackedVector2Array(
+			[
+				flame_position + Vector2(-width * 0.5, 0),
+				flame_position + Vector2(0, -height * 0.65 * flicker),
+				flame_position + Vector2(width * 0.5, 0)
+			]
+		),
 		Color(1.0, 0.85, 0.4, 0.95)
 	)
 
@@ -225,64 +215,36 @@ func _draw() -> void:
 		var point := ring_center + direction * radius * 0.87
 		var detail: int = (i * 37 + 11) % 7
 
-		draw_line(
-			point - direction * 8.0,
-			point + direction * 8.0,
-			strong,
-			2.0
-		)
+		draw_line(point - direction * 8.0, point + direction * 8.0, strong, 2.0)
 
 		if detail % 2 == 0:
-			draw_line(
-				point - tangent * 6.0,
-				point + tangent * 6.0,
-				strong,
-				2.0
-			)
+			draw_line(point - tangent * 6.0, point + tangent * 6.0, strong, 2.0)
 
 		if detail > 2:
-			draw_line(
-				point + direction * 8.0,
-				point + direction * 8.0 + tangent * 7.0,
-				strong,
-				2.0
-			)
+			draw_line(point + direction * 8.0, point + direction * 8.0 + tangent * 7.0, strong, 2.0)
 
 		if detail > 4:
-			draw_line(
-				point - direction * 8.0,
-				point - direction * 8.0 - tangent * 7.0,
-				strong,
-				2.0
-			)
+			draw_line(point - direction * 8.0, point - direction * 8.0 - tangent * 7.0, strong, 2.0)
 
 	# Gate glow on the floor.
 	var gate_width: float = radius * 0.34
 	var gate_height: float = radius * 0.70
 
 	draw_colored_polygon(
-		PackedVector2Array([
-			Vector2(gx - gate_width, ground),
-			Vector2(gx + gate_width, ground),
-			Vector2(gx + gate_width * 2.6, ground + radius * 0.5),
-			Vector2(gx - gate_width * 2.6, ground + radius * 0.5)
-		]),
+		PackedVector2Array(
+			[
+				Vector2(gx - gate_width, ground),
+				Vector2(gx + gate_width, ground),
+				Vector2(gx + gate_width * 2.6, ground + radius * 0.5),
+				Vector2(gx - gate_width * 2.6, ground + radius * 0.5)
+			]
+		),
 		_with_alpha(glow_color, 0.10 * pulse)
 	)
 
 	# Gate frame and opening.
-	var frame := _arch(
-		gx,
-		ground,
-		gate_width + radius * 0.09,
-		gate_height
-	)
-	_poly(
-		frame,
-		Color(0.10, 0.11, 0.15),
-		_with_alpha(ring_color, 0.9),
-		2.5
-	)
+	var frame := _arch(gx, ground, gate_width + radius * 0.09, gate_height)
+	_poly(frame, Color(0.10, 0.11, 0.15), _with_alpha(ring_color, 0.9), 2.5)
 
 	var opening := _arch(gx, ground, gate_width, gate_height)
 	_poly(opening, Color(0.06, 0.03, 0.02))
@@ -291,18 +253,11 @@ func _draw() -> void:
 
 	for k in range(7):
 		var factor: float = 1.0 - float(k) * 0.12
-		var glow := _with_alpha(
-			glow_color,
-			(0.12 + 0.07 * float(k)) * pulse
-		)
+		var glow := _with_alpha(glow_color, (0.12 + 0.07 * float(k)) * pulse)
 		draw_colored_polygon(_scaled_about(opening, focal, factor), glow)
 
 	for i in range(6):
-		var y: float = (
-			ground
-			- radius * 0.02
-			- float(i) * radius * 0.035 * (1.0 + float(i) * 0.12)
-		)
+		var y: float = ground - radius * 0.02 - float(i) * radius * 0.035 * (1.0 + float(i) * 0.12)
 		var half_width: float = gate_width * (0.95 - float(i) * 0.13)
 
 		draw_line(
@@ -313,12 +268,14 @@ func _draw() -> void:
 		)
 
 	draw_colored_polygon(
-		PackedVector2Array([
-			Vector2(gx, ground - gate_height - gate_width - radius * 0.13),
-			Vector2(gx + radius * 0.05, ground - gate_height - gate_width - radius * 0.07),
-			Vector2(gx, ground - gate_height - gate_width - radius * 0.01),
-			Vector2(gx - radius * 0.05, ground - gate_height - gate_width - radius * 0.07)
-		]),
+		PackedVector2Array(
+			[
+				Vector2(gx, ground - gate_height - gate_width - radius * 0.13),
+				Vector2(gx + radius * 0.05, ground - gate_height - gate_width - radius * 0.07),
+				Vector2(gx, ground - gate_height - gate_width - radius * 0.01),
+				Vector2(gx - radius * 0.05, ground - gate_height - gate_width - radius * 0.07)
+			]
+		),
 		ring_color
 	)
 
@@ -327,19 +284,13 @@ func _draw() -> void:
 		var torch_x: float = gx + side * radius * 1.12
 
 		draw_rect(
-			Rect2(torch_x - 4.0, ground - radius * 0.5, 8.0, radius * 0.5),
-			Color(0.14, 0.12, 0.1)
+			Rect2(torch_x - 4.0, ground - radius * 0.5, 8.0, radius * 0.5), Color(0.14, 0.12, 0.1)
 		)
 		draw_rect(
-			Rect2(torch_x - 9.0, ground - radius * 0.54, 18.0, 8.0),
-			_with_alpha(ring_color, 0.9)
+			Rect2(torch_x - 9.0, ground - radius * 0.54, 18.0, 8.0), _with_alpha(ring_color, 0.9)
 		)
 
-		_flame(
-			Vector2(torch_x, ground - radius * 0.54),
-			radius * 0.13,
-			side * 1.7
-		)
+		_flame(Vector2(torch_x, ground - radius * 0.54), radius * 0.13, side * 1.7)
 
 		for glow_data in [[0.2, 0.025], [0.14, 0.035], [0.08, 0.05]]:
 			draw_circle(
@@ -354,37 +305,17 @@ func _draw() -> void:
 	var mage_position := Vector2(gx + radius * 0.66, ground)
 
 	_poly(
-		_ellipse(
-			knight_position + Vector2(0, 4),
-			hero_scale * 0.34,
-			hero_scale * 0.05
-		),
+		_ellipse(knight_position + Vector2(0, 4), hero_scale * 0.34, hero_scale * 0.05),
 		Color(0, 0, 0, 0.45)
 	)
 
 	_poly(
-		_ellipse(
-			mage_position + Vector2(0, 4),
-			hero_scale * 0.34,
-			hero_scale * 0.05
-		),
+		_ellipse(mage_position + Vector2(0, 4), hero_scale * 0.34, hero_scale * 0.05),
 		Color(0, 0, 0, 0.45)
 	)
 
-	_hero(
-		KNIGHT_PARTS,
-		KNIGHT_STYLES,
-		knight_position,
-		hero_scale,
-		knight_color
-	)
-	_hero(
-		MAGE_PARTS,
-		MAGE_STYLES,
-		mage_position,
-		hero_scale,
-		mage_color
-	)
+	_hero(KNIGHT_PARTS, KNIGHT_STYLES, knight_position, hero_scale, knight_color)
+	_hero(MAGE_PARTS, MAGE_STYLES, mage_position, hero_scale, mage_color)
 
 	# Knight shield emblem.
 	var shield_center := knight_position + Vector2(-0.27, -0.58) * hero_scale
@@ -416,24 +347,14 @@ func _draw() -> void:
 
 	for glow_data in [[0.07, 0.12], [0.035, 0.85]]:
 		draw_circle(
-			spark,
-			hero_scale * float(glow_data[0]),
-			_with_alpha(mage_color, float(glow_data[1]))
+			spark, hero_scale * float(glow_data[0]), _with_alpha(mage_color, float(glow_data[1]))
 		)
 
 	# Role emblems.
 	_emblem(
-		knight_position + Vector2(0, -hero_scale * 1.36),
-		hero_scale * 0.1,
-		"knight",
-		knight_color
+		knight_position + Vector2(0, -hero_scale * 1.36), hero_scale * 0.1, "knight", knight_color
 	)
-	_emblem(
-		mage_position + Vector2(0, -hero_scale * 1.36),
-		hero_scale * 0.1,
-		"mage",
-		mage_color
-	)
+	_emblem(mage_position + Vector2(0, -hero_scale * 1.36), hero_scale * 0.1, "mage", mage_color)
 
 	if show_labels:
 		var font: Font = ThemeDB.fallback_font
@@ -458,53 +379,45 @@ func _draw() -> void:
 		)
 
 
-func _ellipse(
-	center: Vector2,
-	radius_x: float,
-	radius_y: float
-) -> PackedVector2Array:
+func _ellipse(center: Vector2, radius_x: float, radius_y: float) -> PackedVector2Array:
 	var points := PackedVector2Array()
 
 	for i in range(20):
 		var angle: float = TAU * float(i) / 20.0
-		points.append(
-			center
-			+ Vector2(cos(angle) * radius_x, sin(angle) * radius_y)
-		)
+		points.append(center + Vector2(cos(angle) * radius_x, sin(angle) * radius_y))
 
 	return points
 
 
-func _emblem(
-	center: Vector2,
-	radius: float,
-	role: String,
-	color: Color
-) -> void:
+func _emblem(center: Vector2, radius: float, role: String, color: Color) -> void:
 	draw_circle(center, radius, Color(0.07, 0.08, 0.11, 0.9))
 	draw_arc(center, radius, 0.0, TAU, 32, color, 2.0, true)
 
 	var points := PackedVector2Array()
 
 	if role == "knight":
-		points = PackedVector2Array([
-			Vector2(-0.62, -0.7),
-			Vector2(0.62, -0.7),
-			Vector2(0.62, 0.1),
-			Vector2(0, 0.85),
-			Vector2(-0.62, 0.1)
-		])
+		points = PackedVector2Array(
+			[
+				Vector2(-0.62, -0.7),
+				Vector2(0.62, -0.7),
+				Vector2(0.62, 0.1),
+				Vector2(0, 0.85),
+				Vector2(-0.62, 0.1)
+			]
+		)
 	else:
-		points = PackedVector2Array([
-			Vector2(0, -0.9),
-			Vector2(0.2, -0.2),
-			Vector2(0.9, 0),
-			Vector2(0.2, 0.2),
-			Vector2(0, 0.9),
-			Vector2(-0.2, 0.2),
-			Vector2(-0.9, 0),
-			Vector2(-0.2, -0.2)
-		])
+		points = PackedVector2Array(
+			[
+				Vector2(0, -0.9),
+				Vector2(0.2, -0.2),
+				Vector2(0.9, 0),
+				Vector2(0.2, 0.2),
+				Vector2(0, 0.9),
+				Vector2(-0.2, 0.2),
+				Vector2(-0.9, 0),
+				Vector2(-0.2, -0.2)
+			]
+		)
 
 	var scaled_points := PackedVector2Array()
 

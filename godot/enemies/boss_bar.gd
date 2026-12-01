@@ -1,4 +1,3 @@
-
 extends CanvasLayer
 ## Compact synchronized boss HUD for both player SubViewports.
 
@@ -54,10 +53,10 @@ var _vulnerable: bool = false
 var _pulse: float = 0.0
 var _accent := COL_HP
 
-
 # ==================================================
 # READY
 # ==================================================
+
 
 func _ready() -> void:
 	layer = 20
@@ -81,6 +80,7 @@ func _exit_tree() -> void:
 # MULTIPLAYER HUD SETUP
 # ==================================================
 
+
 func _setup_second_player_hud() -> void:
 	if _is_mirror or _mirror_setup_complete:
 		return
@@ -94,9 +94,7 @@ func _setup_second_player_hud() -> void:
 	# Keep trying until both players exist.
 	if player_one == null or player_two == null:
 		if not _missing_players_warning_shown:
-			push_warning(
-				"Boss HUD: Waiting for player1 and player2 to enter the scene."
-			)
+			push_warning("Boss HUD: Waiting for player1 and player2 to enter the scene.")
 			_missing_players_warning_shown = true
 		return
 
@@ -181,6 +179,7 @@ func _mirror_call(method_name: StringName, arguments: Array = []) -> void:
 # PAUSE HANDLING
 # ==================================================
 
+
 func _update_pause_visibility() -> void:
 	if get_tree().paused:
 		visible = false
@@ -193,6 +192,7 @@ func _update_pause_visibility() -> void:
 # ==================================================
 # PUBLIC API
 # ==================================================
+
 
 func setup(boss_name: String, epithet: String, lives_total: int) -> void:
 	# Boss name and epithet intentionally hidden.
@@ -210,12 +210,7 @@ func show_bar() -> void:
 		visible = true
 
 		var tween := create_tween()
-		tween.tween_property(
-			_root,
-			"modulate:a",
-			1.0,
-			0.8
-		)
+		tween.tween_property(_root, "modulate:a", 1.0, 0.8)
 
 	_mirror_call(&"show_bar")
 
@@ -229,27 +224,19 @@ func hide_bar(fade: bool = true) -> void:
 	else:
 		var tween := create_tween()
 
-		tween.tween_property(
-			_root,
-			"modulate:a",
-			0.0,
-			1.0
-		)
+		tween.tween_property(_root, "modulate:a", 0.0, 1.0)
 
-		tween.tween_callback(func():
-			if not _requested_visible:
-				visible = false
+		tween.tween_callback(
+			func():
+				if not _requested_visible:
+					visible = false
 		)
 
 	_mirror_call(&"hide_bar", [fade])
 
 
 func set_health(current: float, maximum: float) -> void:
-	var f := clampf(
-		current / maxf(maximum, 0.001),
-		0.0,
-		1.0
-	)
+	var f := clampf(current / maxf(maximum, 0.001), 0.0, 1.0)
 
 	_hp_bar.value = f
 
@@ -260,11 +247,7 @@ func set_health(current: float, maximum: float) -> void:
 
 
 func set_ward(current: float, maximum: float) -> void:
-	var f := clampf(
-		current / maxf(maximum, 0.001),
-		0.0,
-		1.0
-	)
+	var f := clampf(current / maxf(maximum, 0.001), 0.0, 1.0)
 
 	_ward_bar.value = f
 	_ward_label.visible = f > 0.0 and not _vulnerable
@@ -319,38 +302,23 @@ func set_vulnerable(on: bool) -> void:
 	_mirror_call(&"set_vulnerable", [on])
 
 
-func set_reassembly(
-	active: bool,
-	progress: float = 0.0,
-	seconds_left: float = 0.0
-) -> void:
+func set_reassembly(active: bool, progress: float = 0.0, seconds_left: float = 0.0) -> void:
 	_reasm_box.visible = active
 
 	if active:
 		_reasm_bar.value = clampf(progress, 0.0, 1.0)
 		_reasm_label.text = "REASSEMBLING  %0.0fs" % ceilf(seconds_left)
 
-	_mirror_call(
-		&"set_reassembly",
-		[active, progress, seconds_left]
-	)
+	_mirror_call(&"set_reassembly", [active, progress, seconds_left])
 
 
 func set_phylactery(current: float, maximum: float) -> void:
-	_phyl_bar.value = clampf(
-		current / maxf(maximum, 0.001),
-		0.0,
-		1.0
-	)
+	_phyl_bar.value = clampf(current / maxf(maximum, 0.001), 0.0, 1.0)
 
 	_mirror_call(&"set_phylactery", [current, maximum])
 
 
-func banner(
-	text: String,
-	color: Color = Color(1, 0.9, 0.75),
-	seconds: float = 2.6
-) -> void:
+func banner(text: String, color: Color = Color(1, 0.9, 0.75), seconds: float = 2.6) -> void:
 	if _banner_tween != null and _banner_tween.is_valid():
 		_banner_tween.kill()
 
@@ -361,28 +329,18 @@ func banner(
 
 	_banner_tween = create_tween().set_parallel(true)
 
-	_banner_tween.tween_property(
-		_banner,
-		"modulate:a",
-		1.0,
-		0.3
-	)
+	_banner_tween.tween_property(_banner, "modulate:a", 1.0, 0.3)
 
-	_banner_tween.tween_property(
-		_banner,
-		"scale",
-		Vector2.ONE,
-		0.4
-	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	(
+		_banner_tween
+		. tween_property(_banner, "scale", Vector2.ONE, 0.4)
+		. set_trans(Tween.TRANS_BACK)
+		. set_ease(Tween.EASE_OUT)
+	)
 
 	_banner_tween.chain().tween_interval(maxf(seconds - 0.9, 0.1))
 
-	_banner_tween.chain().tween_property(
-		_banner,
-		"modulate:a",
-		0.0,
-		0.6
-	)
+	_banner_tween.chain().tween_property(_banner, "modulate:a", 0.0, 0.6)
 
 	_mirror_call(&"banner", [text, color, seconds])
 
@@ -390,6 +348,7 @@ func banner(
 # ==================================================
 # PER FRAME
 # ==================================================
+
 
 func _process(delta: float) -> void:
 	# Retry Player 2 setup if the players were not ready earlier.
@@ -399,10 +358,7 @@ func _process(delta: float) -> void:
 	_update_pause_visibility()
 
 	if _trail_bar.value > _hp_bar.value:
-		_trail_bar.value = maxf(
-			_hp_bar.value,
-			_trail_bar.value - trail_speed * delta
-		)
+		_trail_bar.value = maxf(_hp_bar.value, _trail_bar.value - trail_speed * delta)
 
 	_pulse += delta
 
@@ -411,15 +367,13 @@ func _process(delta: float) -> void:
 
 		_ward_bar.value = 1.0
 
-		_ward_fill.bg_color = COL_VULN.lerp(
-			Color.WHITE,
-			k * 0.4
-		)
+		_ward_fill.bg_color = COL_VULN.lerp(Color.WHITE, k * 0.4)
 
 
 # ==================================================
 # CONSTRUCTION
 # ==================================================
+
 
 func _build() -> void:
 	_root = Control.new()
@@ -441,10 +395,7 @@ func _build() -> void:
 
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	_frame.add_theme_stylebox_override(
-		"panel",
-		_box(COL_PANEL, COL_BRONZE, 2, 5, 7)
-	)
+	_frame.add_theme_stylebox_override("panel", _box(COL_PANEL, COL_BRONZE, 2, 5, 7))
 
 	_root.add_child(_frame)
 
@@ -456,22 +407,12 @@ func _build() -> void:
 	var top := HBoxContainer.new()
 	vb.add_child(top)
 
-	_phase_label = _label(
-		"",
-		11,
-		COL_MUTED,
-		HORIZONTAL_ALIGNMENT_LEFT
-	)
+	_phase_label = _label("", 11, COL_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 
 	_phase_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_phase_label)
 
-	_lives_label = _label(
-		"",
-		11,
-		COL_MUTED,
-		HORIZONTAL_ALIGNMENT_RIGHT
-	)
+	_lives_label = _label("", 11, COL_MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
 
 	_lives_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_lives_label)
@@ -489,12 +430,7 @@ func _build() -> void:
 	_ward_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ward_holder.add_child(_ward_bar)
 
-	_ward_label = _label(
-		"SOUL WARD",
-		8,
-		Color(0.02, 0.05, 0.08),
-		HORIZONTAL_ALIGNMENT_CENTER
-	)
+	_ward_label = _label("SOUL WARD", 8, Color(0.02, 0.05, 0.08), HORIZONTAL_ALIGNMENT_CENTER)
 
 	_ward_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_ward_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -521,10 +457,7 @@ func _build() -> void:
 	_hp_bar = h[0]
 	_hp_fill = h[1]
 
-	_hp_bar.add_theme_stylebox_override(
-		"background",
-		StyleBoxEmpty.new()
-	)
+	_hp_bar.add_theme_stylebox_override("background", StyleBoxEmpty.new())
 
 	_hp_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_hp_holder.add_child(_hp_bar)
@@ -542,12 +475,7 @@ func _build() -> void:
 	_reasm_box.visible = false
 	vb.add_child(_reasm_box)
 
-	_reasm_label = _label(
-		"REASSEMBLING",
-		10,
-		COL_REASM,
-		HORIZONTAL_ALIGNMENT_CENTER
-	)
+	_reasm_label = _label("REASSEMBLING", 10, COL_REASM, HORIZONTAL_ALIGNMENT_CENTER)
 
 	_reasm_box.add_child(_reasm_label)
 
@@ -558,10 +486,7 @@ func _build() -> void:
 	_reasm_box.add_child(_reasm_bar)
 
 	var phyl_label := _label(
-		"SOUL PHYLACTERY - DESTROY IT!",
-		9,
-		COL_PHYL,
-		HORIZONTAL_ALIGNMENT_CENTER
+		"SOUL PHYLACTERY - DESTROY IT!", 9, COL_PHYL, HORIZONTAL_ALIGNMENT_CENTER
 	)
 
 	_reasm_box.add_child(phyl_label)
@@ -574,12 +499,7 @@ func _build() -> void:
 	_reasm_box.add_child(_phyl_bar)
 
 	# Phase-change banner.
-	_banner = _label(
-		"",
-		30,
-		Color.WHITE,
-		HORIZONTAL_ALIGNMENT_CENTER
-	)
+	_banner = _label("", 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 
 	_banner.anchor_left = 0.0
 	_banner.anchor_right = 1.0
@@ -589,31 +509,23 @@ func _build() -> void:
 	_banner.offset_bottom = 90.0
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	_banner.add_theme_color_override(
-		"font_shadow_color",
-		Color(0, 0, 0, 0.85)
-	)
+	_banner.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
 
 	_banner.add_theme_constant_override("shadow_offset_y", 3)
 	_banner.add_theme_constant_override("outline_size", 5)
 
-	_banner.add_theme_color_override(
-		"font_outline_color",
-		Color(0, 0, 0, 0.8)
-	)
+	_banner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 
 	_banner.modulate.a = 0.0
 	_root.add_child(_banner)
 
-	_banner.resized.connect(
-		func():
-			_banner.pivot_offset = _banner.size * 0.5
-	)
+	_banner.resized.connect(func(): _banner.pivot_offset = _banner.size * 0.5)
 
 
 # ==================================================
 # NOTCHES
 # ==================================================
+
 
 func _layout_notches() -> void:
 	if _notch_layer == null:
@@ -644,6 +556,7 @@ func _layout_notches() -> void:
 # BAR HELPERS
 # ==================================================
 
+
 func _make_bar(fill_col: Color) -> Array:
 	var bar := ProgressBar.new()
 
@@ -654,23 +567,10 @@ func _make_bar(fill_col: Color) -> Array:
 	bar.value = 1.0
 
 	bar.add_theme_stylebox_override(
-		"background",
-		_box(
-			Color(0.03, 0.04, 0.06, 0.95),
-			COL_BRONZE_DIM,
-			1,
-			3,
-			0
-		)
+		"background", _box(Color(0.03, 0.04, 0.06, 0.95), COL_BRONZE_DIM, 1, 3, 0)
 	)
 
-	var fill := _box(
-		fill_col,
-		Color(0, 0, 0, 0),
-		0,
-		2,
-		0
-	)
+	var fill := _box(fill_col, Color(0, 0, 0, 0), 0, 2, 0)
 
 	bar.add_theme_stylebox_override("fill", fill)
 
@@ -681,12 +581,8 @@ func _make_bar(fill_col: Color) -> Array:
 # LABEL HELPER
 # ==================================================
 
-func _label(
-	text: String,
-	size: int,
-	color: Color,
-	align: int
-) -> Label:
+
+func _label(text: String, size: int, color: Color, align: int) -> Label:
 	var l := Label.new()
 
 	l.text = text
@@ -704,13 +600,8 @@ func _label(
 # PANEL HELPER
 # ==================================================
 
-func _box(
-	bg: Color,
-	border: Color,
-	border_w: int,
-	radius: int,
-	margin: int
-) -> StyleBoxFlat:
+
+func _box(bg: Color, border: Color, border_w: int, radius: int, margin: int) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 
 	s.bg_color = bg

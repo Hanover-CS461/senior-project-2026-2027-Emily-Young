@@ -1,13 +1,9 @@
-
 extends Node
 
 var mage_controller: Node
 var knight_controller: Node
 
-var _interaction_consumed_frame: Dictionary = {
-	1: -1,
-	2: -1
-}
+var _interaction_consumed_frame: Dictionary = {1: -1, 2: -1}
 
 var _previous_controller_buttons: Dictionary = {}
 
@@ -26,6 +22,7 @@ func _ready() -> void:
 # --------------------------------------------------
 # INTERNAL HELPERS
 # --------------------------------------------------
+
 
 func _has_action(action: StringName) -> bool:
 	return InputMap.has_action(action)
@@ -48,9 +45,7 @@ func _controller_value(controller: Node, property: StringName, fallback = null):
 
 
 func _controller_button_just_pressed(
-	player_id: int,
-	button_name: StringName,
-	currently_pressed: bool
+	player_id: int, button_name: StringName, currently_pressed: bool
 ) -> bool:
 	var key := "%d_%s" % [player_id, button_name]
 	var was_pressed: bool = _previous_controller_buttons.get(key, false)
@@ -66,29 +61,20 @@ func _keyboard_vector(
 	forward_action: StringName,
 	backward_action: StringName
 ) -> Vector2:
-	return Input.get_vector(
-		left_action,
-		right_action,
-		forward_action,
-		backward_action
-	)
+	return Input.get_vector(left_action, right_action, forward_action, backward_action)
 
 
 # --------------------------------------------------
 # MOVEMENT
 # --------------------------------------------------
 
+
 func get_move(player_id: int) -> Vector2:
 	var keyboard := Vector2.ZERO
 	var controller_move := Vector2.ZERO
 
 	if player_id == 1:
-		keyboard = _keyboard_vector(
-			&"move_left",
-			&"move_right",
-			&"move_forward",
-			&"move_backward"
-		)
+		keyboard = _keyboard_vector(&"move_left", &"move_right", &"move_forward", &"move_backward")
 
 		if mage_controller != null:
 			controller_move = Vector2(
@@ -97,12 +83,7 @@ func get_move(player_id: int) -> Vector2:
 			)
 
 	elif player_id == 2:
-		keyboard = _keyboard_vector(
-			&"p2_left",
-			&"p2_right",
-			&"p2_forward",
-			&"p2_backward"
-		)
+		keyboard = _keyboard_vector(&"p2_left", &"p2_right", &"p2_forward", &"p2_backward")
 
 		if knight_controller != null and knight_controller.has_method("get_movement"):
 			controller_move = knight_controller.get_movement()
@@ -140,10 +121,8 @@ func get_look(player_id: int) -> Vector2:
 	elif player_id == 2:
 		# Knight: preserve existing keyboard and controller look controls.
 		var keyboard_look := Vector2(
-			float(_action_pressed(&"p2_look_right"))
-				- float(_action_pressed(&"p2_look_left")),
-			float(_action_pressed(&"p2_look_down"))
-				- float(_action_pressed(&"p2_look_up"))
+			float(_action_pressed(&"p2_look_right")) - float(_action_pressed(&"p2_look_left")),
+			float(_action_pressed(&"p2_look_down")) - float(_action_pressed(&"p2_look_up"))
 		)
 
 		var controller_look := Vector2.ZERO
@@ -157,31 +136,23 @@ func get_look(player_id: int) -> Vector2:
 	return Vector2.ZERO
 
 
-
 # --------------------------------------------------
 # JUMP
 # --------------------------------------------------
 
+
 func is_jump_just_pressed(player_id: int) -> bool:
 	if player_id == 1:
 		var keyboard := _action_just_pressed(&"jump")
-		var controller := bool(
-			_controller_value(mage_controller, &"jump_pressed", false)
-		)
+		var controller := bool(_controller_value(mage_controller, &"jump_pressed", false))
 
-		return keyboard or _controller_button_just_pressed(
-			1, &"jump", controller
-		)
+		return keyboard or _controller_button_just_pressed(1, &"jump", controller)
 
 	elif player_id == 2:
 		var keyboard := _action_just_pressed(&"p2_jump")
-		var controller := bool(
-			_controller_value(knight_controller, &"jump_pressed", false)
-		)
+		var controller := bool(_controller_value(knight_controller, &"jump_pressed", false))
 
-		return keyboard or _controller_button_just_pressed(
-			2, &"jump", controller
-		)
+		return keyboard or _controller_button_just_pressed(2, &"jump", controller)
 
 	return false
 
@@ -190,15 +161,18 @@ func is_jump_just_pressed(player_id: int) -> bool:
 # RUN / SPRINT
 # --------------------------------------------------
 
+
 func is_sprint_held(player_id: int) -> bool:
 	if player_id == 1:
-		return _action_pressed(&"run") or bool(
-			_controller_value(mage_controller, &"sprint_pressed", false)
+		return (
+			_action_pressed(&"run")
+			or bool(_controller_value(mage_controller, &"sprint_pressed", false))
 		)
 
 	elif player_id == 2:
-		return _action_pressed(&"p2_run") or bool(
-			_controller_value(knight_controller, &"sprint", false)
+		return (
+			_action_pressed(&"p2_run")
+			or bool(_controller_value(knight_controller, &"sprint", false))
 		)
 
 	return false
@@ -208,16 +182,13 @@ func is_sprint_held(player_id: int) -> bool:
 # ATTACK
 # --------------------------------------------------
 
+
 func is_attack_just_pressed(player_id: int) -> bool:
 	if player_id == 2:
 		var keyboard := _action_just_pressed(&"p2_attack")
-		var controller := bool(
-			_controller_value(knight_controller, &"attack_pressed", false)
-		)
+		var controller := bool(_controller_value(knight_controller, &"attack_pressed", false))
 
-		return keyboard or _controller_button_just_pressed(
-			2, &"attack", controller
-		)
+		return keyboard or _controller_button_just_pressed(2, &"attack", controller)
 
 	return false
 
@@ -226,10 +197,12 @@ func is_attack_just_pressed(player_id: int) -> bool:
 # SHIELD
 # --------------------------------------------------
 
+
 func is_shield_held(player_id: int) -> bool:
 	if player_id == 2:
-		return _action_pressed(&"p2_shield") or bool(
-			_controller_value(knight_controller, &"shield", false)
+		return (
+			_action_pressed(&"p2_shield")
+			or bool(_controller_value(knight_controller, &"shield", false))
 		)
 
 	return false
@@ -239,16 +212,13 @@ func is_shield_held(player_id: int) -> bool:
 # DODGE
 # --------------------------------------------------
 
+
 func is_dodge_just_pressed(player_id: int) -> bool:
 	if player_id == 2:
 		var keyboard := _action_just_pressed(&"p2_dodge")
-		var controller := bool(
-			_controller_value(knight_controller, &"dodge_pressed", false)
-		)
+		var controller := bool(_controller_value(knight_controller, &"dodge_pressed", false))
 
-		return keyboard or _controller_button_just_pressed(
-			2, &"dodge", controller
-		)
+		return keyboard or _controller_button_just_pressed(2, &"dodge", controller)
 
 	return false
 
@@ -256,6 +226,7 @@ func is_dodge_just_pressed(player_id: int) -> bool:
 # --------------------------------------------------
 # INTERACTION
 # --------------------------------------------------
+
 
 func consume_interaction(player_id: int) -> bool:
 	var frame := Engine.get_process_frames()
@@ -273,13 +244,7 @@ func consume_interaction(player_id: int) -> bool:
 			if mage_controller.has_method("consume_interaction"):
 				controller = mage_controller.consume_interaction()
 			else:
-				controller = bool(
-					_controller_value(
-						mage_controller,
-						&"interact_pressed",
-						false
-					)
-				)
+				controller = bool(_controller_value(mage_controller, &"interact_pressed", false))
 
 				if controller:
 					mage_controller.set("interact_pressed", false)
@@ -291,13 +256,7 @@ func consume_interaction(player_id: int) -> bool:
 			if knight_controller.has_method("consume_interaction"):
 				controller = knight_controller.consume_interaction()
 			else:
-				controller = bool(
-					_controller_value(
-						knight_controller,
-						&"interact_pressed",
-						false
-					)
-				)
+				controller = bool(_controller_value(knight_controller, &"interact_pressed", false))
 
 				if controller:
 					knight_controller.set("interact_pressed", false)
@@ -314,6 +273,7 @@ func consume_interaction(player_id: int) -> bool:
 # --------------------------------------------------
 # MAGE SPELL INPUT
 # --------------------------------------------------
+
 
 func is_spell_cast_just_pressed() -> bool:
 	return _action_just_pressed(&"mage_cast_spell")
@@ -338,6 +298,7 @@ func get_selected_spell():
 # --------------------------------------------------
 # PAUSE
 # --------------------------------------------------
+
 
 func is_pause_just_pressed() -> bool:
 	return _action_just_pressed(&"pause")

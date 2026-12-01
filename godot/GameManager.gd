@@ -1,4 +1,3 @@
-
 extends Node
 
 const GAME_OVER_SCENE: PackedScene = preload(
@@ -7,7 +6,6 @@ const GAME_OVER_SCENE: PackedScene = preload(
 
 @export_file("*.tscn") var first_scene_path: String = "res://main.tscn"
 @export_file("*.tscn") var main_menu_path: String = "res://main_menu.tscn"
-
 
 # ==================================================
 # CHECKPOINT VARIABLES
@@ -20,7 +18,6 @@ var active_checkpoint_id: StringName = &""
 var player1_checkpoint_position: Vector3 = Vector3.ZERO
 var player2_checkpoint_position: Vector3 = Vector3.ZERO
 
-
 # ==================================================
 # GAME OVER VARIABLES
 # ==================================================
@@ -28,25 +25,18 @@ var player2_checkpoint_position: Vector3 = Vector3.ZERO
 var game_over_screen: GameOverScreen = null
 var team_wipe_triggered: bool = false
 
-
 # ==================================================
 # CHECKPOINT
 # ==================================================
+
 
 func has_checkpoint() -> bool:
 	return checkpoint_active
 
 
-func activate_checkpoint(
-	player1: Node3D,
-	player2: Node3D,
-	respawn_point: Node3D = null
-) -> void:
-
+func activate_checkpoint(player1: Node3D, player2: Node3D, respawn_point: Node3D = null) -> void:
 	if not is_instance_valid(player1) or not is_instance_valid(player2):
-		push_warning(
-			"GameManager: Both players must exist to activate a checkpoint."
-		)
+		push_warning("GameManager: Both players must exist to activate a checkpoint.")
 		return
 
 	if checkpoint_active:
@@ -57,17 +47,11 @@ func activate_checkpoint(
 	checkpoint_scene_path = get_tree().current_scene.scene_file_path
 
 	if is_instance_valid(respawn_point):
-		var right_direction: Vector3 = (
-			respawn_point.global_basis.x.normalized()
-		)
+		var right_direction: Vector3 = respawn_point.global_basis.x.normalized()
 
-		player1_checkpoint_position = (
-			respawn_point.global_position - right_direction
-		)
+		player1_checkpoint_position = (respawn_point.global_position - right_direction)
 
-		player2_checkpoint_position = (
-			respawn_point.global_position + right_direction
-		)
+		player2_checkpoint_position = (respawn_point.global_position + right_direction)
 
 	else:
 		player1_checkpoint_position = player1.global_position
@@ -85,6 +69,7 @@ func activate_checkpoint(
 # ==================================================
 # TEAM WIPE DETECTION
 # ==================================================
+
 
 func check_team_wipe() -> void:
 	if team_wipe_triggered:
@@ -110,6 +95,7 @@ func check_team_wipe() -> void:
 # GAME OVER
 # ==================================================
 
+
 func show_game_over() -> void:
 	if team_wipe_triggered:
 		return
@@ -134,10 +120,7 @@ func show_game_over() -> void:
 
 	get_tree().root.add_child(game_over_screen)
 
-	game_over_screen.show_screen(
-		"DEFEATED",
-		"Both heroes have fallen. The dungeon awaits."
-	)
+	game_over_screen.show_screen("DEFEATED", "Both heroes have fallen. The dungeon awaits.")
 
 	get_tree().paused = true
 
@@ -145,6 +128,7 @@ func show_game_over() -> void:
 # ==================================================
 # CLEAR ALL GAME SESSION DATA
 # ==================================================
+
 
 func clear_game_session() -> void:
 	print("GameManager: Clearing previous game session.")
@@ -174,6 +158,7 @@ func clear_game_session() -> void:
 # START A BRAND-NEW GAME
 # ==================================================
 
+
 func start_new_game() -> void:
 	print("GameManager: Starting a brand-new game.")
 
@@ -182,15 +167,13 @@ func start_new_game() -> void:
 	var error: Error = get_tree().change_scene_to_file(first_scene_path)
 
 	if error != OK:
-		push_error(
-			"GameManager: Could not start a new game: "
-			+ first_scene_path
-		)
+		push_error("GameManager: Could not start a new game: " + first_scene_path)
 
 
 # ==================================================
 # RESTART FROM BEGINNING
 # ==================================================
+
 
 func restart_from_beginning() -> void:
 	print("GameManager: Restarting dungeon from the beginning.")
@@ -201,6 +184,7 @@ func restart_from_beginning() -> void:
 # ==================================================
 # RESTART FROM CHECKPOINT
 # ==================================================
+
 
 func restart_from_checkpoint() -> void:
 	if not checkpoint_active:
@@ -218,10 +202,7 @@ func restart_from_checkpoint() -> void:
 	var error: Error = get_tree().change_scene_to_file(scene_to_load)
 
 	if error != OK:
-		push_error(
-			"GameManager: Could not reload checkpoint scene: "
-			+ scene_to_load
-		)
+		push_error("GameManager: Could not reload checkpoint scene: " + scene_to_load)
 		return
 
 	await get_tree().scene_changed
@@ -232,9 +213,7 @@ func restart_from_checkpoint() -> void:
 	var player2: Node = get_tree().get_first_node_in_group("player2")
 
 	if not is_instance_valid(player1) or not is_instance_valid(player2):
-		push_error(
-			"GameManager: Could not find both players after checkpoint reload."
-		)
+		push_error("GameManager: Could not find both players after checkpoint reload.")
 		return
 
 	if player1.has_method("revive"):
@@ -259,6 +238,7 @@ func restart_from_checkpoint() -> void:
 # RETURN TO MAIN MENU
 # ==================================================
 
+
 func return_to_main_menu() -> void:
 	print("GameManager: Returning to main menu.")
 
@@ -268,15 +248,13 @@ func return_to_main_menu() -> void:
 	var error: Error = get_tree().change_scene_to_file(main_menu_path)
 
 	if error != OK:
-		push_error(
-			"GameManager: Could not load main menu: "
-			+ main_menu_path
-		)
+		push_error("GameManager: Could not load main menu: " + main_menu_path)
 
 
 # ==================================================
 # CLEANUP
 # ==================================================
+
 
 func _remove_game_over_screen() -> void:
 	if is_instance_valid(game_over_screen):

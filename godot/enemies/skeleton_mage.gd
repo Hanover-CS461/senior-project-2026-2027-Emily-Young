@@ -15,19 +15,11 @@ signal died(boss: Node3D)
 enum State { DORMANT, INTRO, FIGHTING, TRANSITION, DOWNED, DEAD }
 enum Kind { MINION, WARRIOR, ROGUE }
 
-const ASPECT_COLORS := [
-	Color(1.0, 0.72, 0.3),
-	Color(1.0, 0.36, 0.1),
-	Color(0.45, 0.82, 1.0)
-]
+const ASPECT_COLORS := [Color(1.0, 0.72, 0.3), Color(1.0, 0.36, 0.1), Color(0.45, 0.82, 1.0)]
 
 const ASPECT_PYLONS := ["Pylon_Seal", "Pylon_Fire", "Pylon_Ice"]
 
-const ASPECT_TITLES := [
-	"ASPECT OF THE SEAL",
-	"ASPECT OF CINDERS",
-	"ASPECT OF FROST"
-]
+const ASPECT_TITLES := ["ASPECT OF THE SEAL", "ASPECT OF CINDERS", "ASPECT OF FROST"]
 
 const PHASE_BANNERS := ["", "THE RITE OF BONE", "THE DEAD ANSWER"]
 
@@ -138,10 +130,8 @@ const PHASE_BANNERS := ["", "THE RITE OF BONE", "THE DEAD ANSWER"]
 
 @export var anim_spawn := "Spawn_Ground_Skeletons"
 
-@export var anim_awaken_options: Array[String] = [
-	"Skeletons_Awaken_Floor_Long",
-	"Spawn_Ground_Skeletons"
-]
+@export
+var anim_awaken_options: Array[String] = ["Skeletons_Awaken_Floor_Long", "Spawn_Ground_Skeletons"]
 
 @export var use_combat_idle := true
 @export var animation_blend_time := 0.15
@@ -174,12 +164,7 @@ var _boss_original_rotation := Vector3.ZERO
 @export var player_groups: Array[StringName] = [&"player1", &"player2"]
 
 @export var player_damage_methods: Array[StringName] = [
-	&"take_damage",
-	&"damage",
-	&"apply_damage",
-	&"hurt",
-	&"hit",
-	&"receive_damage"
+	&"take_damage", &"damage", &"apply_damage", &"hurt", &"hit", &"receive_damage"
 ]
 
 @export var facing_offset_degrees := 180.0
@@ -270,10 +255,10 @@ var _boss_marker: Node3D
 var _add_markers: Array[Node3D] = []
 var _pylons := {}
 
-
 # ==================================================================================
 # SETUP
 # ==================================================================================
+
 
 func _ready() -> void:
 	_start_xform = global_transform
@@ -327,6 +312,7 @@ func _exit_tree() -> void:
 # ANIMATION SYSTEM
 # ==================================================================================
 
+
 func _find_animation_player() -> void:
 	animation_player = get_node_or_null(animation_player_path) as AnimationPlayer
 
@@ -334,9 +320,7 @@ func _find_animation_player() -> void:
 		animation_player = find_child("AnimationPlayer", true, false) as AnimationPlayer
 
 	if animation_player == null:
-		push_warning(
-			"Ossuarch Veyl: AnimationPlayer not found. Check the animation_player_path."
-		)
+		push_warning("Ossuarch Veyl: AnimationPlayer not found. Check the animation_player_path.")
 	else:
 		print("Veyl AnimationPlayer found: ", animation_player.get_path())
 
@@ -484,28 +468,24 @@ func _play_boss_death_sequence() -> void:
 	print("Veyl: No death animation found. Using scripted collapse.")
 
 	var target_rotation := rotation + Vector3(0.0, 0.0, deg_to_rad(78.0))
-	var target_scale := Vector3(
-		scale.x,
-		maxf(0.08, scale.y * 0.12),
-		scale.z
-	)
+	var target_scale := Vector3(scale.x, maxf(0.08, scale.y * 0.12), scale.z)
 
 	var collapse_tween := create_tween()
 	collapse_tween.set_parallel(true)
 
-	collapse_tween.tween_property(
-		self,
-		"rotation",
-		target_rotation,
-		1.1
-	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	(
+		collapse_tween
+		. tween_property(self, "rotation", target_rotation, 1.1)
+		. set_trans(Tween.TRANS_SINE)
+		. set_ease(Tween.EASE_IN)
+	)
 
-	collapse_tween.tween_property(
-		self,
-		"scale",
-		target_scale,
-		1.1
-	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	(
+		collapse_tween
+		. tween_property(self, "scale", target_scale, 1.1)
+		. set_trans(Tween.TRANS_BACK)
+		. set_ease(Tween.EASE_IN)
+	)
 
 	await collapse_tween.finished
 
@@ -614,6 +594,7 @@ func _animation_length(animation_name: String) -> float:
 # ROOM SETUP
 # ==================================================================================
 
+
 func _find_room() -> void:
 	_room = get_node_or_null(boss_room_path) as Node3D
 
@@ -685,12 +666,7 @@ func _find_room() -> void:
 		var crystal := _room.find_child(pn + "_Crystal", true, false) as MeshInstance3D
 		var light := _room.find_child(pn + "_Light", true, false) as OmniLight3D
 
-		var entry := {
-			"mat": null,
-			"base": 1.0,
-			"light": light,
-			"lbase": 1.0
-		}
+		var entry := {"mat": null, "base": 1.0, "light": light, "lbase": 1.0}
 
 		if crystal:
 			var cs := crystal.get_active_material(0) as BaseMaterial3D
@@ -733,6 +709,7 @@ func _build_aura() -> void:
 # ==================================================================================
 # DAMAGE API
 # ==================================================================================
+
 
 func take_damage(amount: Variant = 1.0, _a: Variant = null, _b: Variant = null) -> void:
 	var dmg := _to_float(amount)
@@ -836,6 +813,7 @@ func _phase_from_health() -> int:
 # FIGHT FLOW
 # ==================================================================================
 
+
 func _on_fight_area_body_entered(body: Node3D) -> void:
 	if _state == State.DORMANT and _is_player(body):
 		begin_fight()
@@ -936,6 +914,7 @@ func _tempo() -> float:
 # ==================================================================================
 # ATTACKS
 # ==================================================================================
+
 
 func _attack_volley(token: int) -> void:
 	if _nearest_player() == null:
@@ -1108,15 +1087,10 @@ func _attack_summon(token: int) -> void:
 # RAIN / BOLTS
 # ==================================================================================
 
+
 func _rain_strike(pos: Vector3) -> void:
 	var disc := _ground_disc(
-		Vector3(pos.x, _floor_y(), pos.z),
-		rain_radius,
-		_color(),
-		0.35,
-		rain_delay,
-		false,
-		0.3
+		Vector3(pos.x, _floor_y(), pos.z), rain_radius, _color(), 0.35, rain_delay, false, 0.3
 	)
 
 	disc.set_meta("strike_pos", pos)
@@ -1131,10 +1105,7 @@ func _on_rain_land(disc: Node3D, pos: Vector3) -> void:
 		return
 
 	for p in _players():
-		var d := Vector2(
-			p.global_position.x - pos.x,
-			p.global_position.z - pos.z
-		).length()
+		var d := Vector2(p.global_position.x - pos.x, p.global_position.z - pos.z).length()
 
 		if d <= rain_radius:
 			_hurt_player(p, rain_damage)
@@ -1142,12 +1113,7 @@ func _on_rain_land(disc: Node3D, pos: Vector3) -> void:
 	if is_instance_valid(disc):
 		var tw := disc.create_tween().set_parallel(true)
 
-		tw.tween_property(
-			disc,
-			"scale",
-			Vector3(rain_radius * 1.4, 1, rain_radius * 1.4),
-			0.25
-		)
+		tw.tween_property(disc, "scale", Vector3(rain_radius * 1.4, 1, rain_radius * 1.4), 0.25)
 
 		var m := (disc as MeshInstance3D).material_override as StandardMaterial3D
 
@@ -1157,7 +1123,8 @@ func _on_rain_land(disc: Node3D, pos: Vector3) -> void:
 		tw.chain().tween_callback(disc.queue_free)
 
 
-class Bolt extends Node3D:
+class Bolt:
+	extends Node3D
 	var dir := Vector3.FORWARD
 	var speed := 4.5
 	var damage := 8.0
@@ -1216,12 +1183,7 @@ class Bolt extends Node3D:
 
 
 func _fire_bolt(
-	pos: Vector3,
-	dir: Vector3,
-	speed: float,
-	dmg: float,
-	color: Color,
-	glow: bool
+	pos: Vector3, dir: Vector3, speed: float, dmg: float, color: Color, glow: bool
 ) -> void:
 	if use_bolt_scene and bolt_scene != null:
 		var b := bolt_scene.instantiate()
@@ -1234,12 +1196,7 @@ func _fire_bolt(
 			if absf(dir.normalized().dot(Vector3.UP)) < 0.99:
 				b3.look_at(pos + dir, Vector3.UP)
 
-		var props := {
-			"direction": dir,
-			"velocity": dir * speed,
-			"speed": speed,
-			"damage": dmg
-		}
+		var props := {"direction": dir, "velocity": dir * speed, "speed": speed, "damage": dmg}
 
 		for k in props:
 			if k in b:
@@ -1265,6 +1222,7 @@ func _fire_bolt(
 # ==================================================================================
 # WARD / PHASES
 # ==================================================================================
+
 
 func _break_ward() -> void:
 	ward = 0.0
@@ -1294,11 +1252,7 @@ func _enter_phase(p: int) -> void:
 	_bar.set_vulnerable(false)
 	_bar.set_phase(p, phase_thresholds.size() + 1)
 
-	_bar.banner(
-		PHASE_BANNERS[clampi(p - 1, 0, 2)],
-		_color(),
-		2.4
-	)
+	_bar.banner(PHASE_BANNERS[clampi(p - 1, 0, 2)], _color(), 2.4)
 
 	ward = ward_max
 	_core_cur = _core_base * 5.0
@@ -1330,6 +1284,7 @@ func _enter_phase(p: int) -> void:
 # ==================================================================================
 # RESURRECTION AND DEATH
 # ==================================================================================
+
 
 func _on_health_depleted() -> void:
 	health = 0.0
@@ -1384,11 +1339,7 @@ func _enter_downed() -> void:
 	_spawn_phylactery()
 
 	_bar.set_reassembly(true, 0.0, reassemble_time)
-	_bar.banner(
-		"THE MAGISTER FALLS...\nBUT HIS SOUL REMAINS",
-		Color(0.8, 0.92, 1.0),
-		3.0
-	)
+	_bar.banner("THE MAGISTER FALLS...\nBUT HIS SOUL REMAINS", Color(0.8, 0.92, 1.0), 3.0)
 
 	_core_target = _core_base * 0.15
 
@@ -1402,8 +1353,8 @@ func _enter_downed() -> void:
 
 func _spawn_phylactery() -> void:
 	var pos := (
-		_boss_marker.global_position if _boss_marker else global_position
-	) + Vector3(0, 0.55, 0)
+		(_boss_marker.global_position if _boss_marker else global_position) + Vector3(0, 0.55, 0)
+	)
 
 	var hp_total := phylactery_health * (1.0 + 0.35 * float(_lives_used))
 
@@ -1466,11 +1417,7 @@ func _resurrect() -> void:
 	_lives_left -= 1
 	_lives_used += 1
 
-	var frac := clampf(
-		revive_health_fraction - 0.08 * float(_lives_used - 1),
-		0.25,
-		1.0
-	)
+	var frac := clampf(revive_health_fraction - 0.08 * float(_lives_used - 1), 0.25, 1.0)
 
 	health = max_health * frac
 	ward = ward_max
@@ -1491,11 +1438,7 @@ func _resurrect() -> void:
 	_bar.set_lives(_lives_left, resurrections)
 	_bar.set_phase(_phase, phase_thresholds.size() + 1)
 
-	_bar.banner(
-		"THE MAGISTER RISES AGAIN\n%s" % ASPECT_TITLES[_aspect_idx()],
-		_color(),
-		3.2
-	)
+	_bar.banner("THE MAGISTER RISES AGAIN\n%s" % ASPECT_TITLES[_aspect_idx()], _color(), 3.2)
 
 	_core_cur = _core_base * 7.0
 	_play_awaken()
@@ -1568,11 +1511,7 @@ func _final_death() -> void:
 
 	_bar.set_reassembly(false)
 	_bar.set_health(0.0, max_health)
-	_bar.banner(
-		"THE MAGISTER IS UNMADE",
-		Color(0.9, 0.95, 1.0),
-		4.0
-	)
+	_bar.banner("THE MAGISTER IS UNMADE", Color(0.9, 0.95, 1.0), 4.0)
 
 	_core_target = 0.0
 	_room_portcullis(false)
@@ -1654,6 +1593,7 @@ func _on_player_respawned(_player: Variant) -> void:
 # ADDS
 # ==================================================================================
 
+
 func _summon_wave(kinds: Array) -> void:
 	var points := _spawn_points()
 	points.shuffle()
@@ -1724,11 +1664,7 @@ func _activate_summoned_enemy(enemy_root: Node) -> void:
 		return
 
 	var activation_methods: Array[StringName] = [
-		&"activate",
-		&"wake_up",
-		&"activate_from_boss",
-		&"start_fight",
-		&"begin_fight"
+		&"activate", &"wake_up", &"activate_from_boss", &"start_fight", &"begin_fight"
 	]
 
 	var nodes_to_check: Array[Node] = [enemy_root]
@@ -1751,9 +1687,11 @@ func _activate_summoned_enemy(enemy_root: Node) -> void:
 				return
 
 	push_warning(
-		"Veyl: Summoned enemy has no recognized activation method. "
-		+ "Check that its script has activate() or wake_up(): "
-		+ str(enemy_root.get_path())
+		(
+			"Veyl: Summoned enemy has no recognized activation method. "
+			+ "Check that its script has activate() or wake_up(): "
+			+ str(enemy_root.get_path())
+		)
 	)
 
 
@@ -1785,11 +1723,7 @@ func _attach_fight_area(e: Node) -> void:
 		var cs := CollisionShape3D.new()
 		var box := BoxShape3D.new()
 
-		box.size = Vector3(
-			adds_fight_radius * 2.0 / s.x,
-			4.0 / s.y,
-			adds_fight_radius * 2.0 / s.z
-		)
+		box.size = Vector3(adds_fight_radius * 2.0 / s.x, 4.0 / s.y, adds_fight_radius * 2.0 / s.z)
 
 		cs.shape = box
 		cs.position = Vector3(0, 1.5 / s.y, 0)
@@ -1800,8 +1734,7 @@ func _attach_fight_area(e: Node) -> void:
 
 func _alive_add_count() -> int:
 	_adds = _adds.filter(
-		func(e):
-			return is_instance_valid(e) and e.is_inside_tree() and not _is_dead(e)
+		func(e): return is_instance_valid(e) and e.is_inside_tree() and not _is_dead(e)
 	)
 
 	return _adds.size()
@@ -1827,9 +1760,7 @@ func _spawn_points() -> Array[Vector3]:
 	if out.is_empty():
 		for i in range(6):
 			var a := TAU * float(i) / 6.0
-			out.append(
-				_arena_center + Vector3(sin(a), 0, cos(a)) * _arena_radius * 0.7
-			)
+			out.append(_arena_center + Vector3(sin(a), 0, cos(a)) * _arena_radius * 0.7)
 
 	return out
 
@@ -1837,6 +1768,7 @@ func _spawn_points() -> Array[Vector3]:
 # ==================================================================================
 # PER-FRAME
 # ==================================================================================
+
 
 func _physics_process(delta: float) -> void:
 	_since_hit += delta
@@ -1881,10 +1813,7 @@ func _physics_process(delta: float) -> void:
 		elif _since_hit > ward_regen_delay and ward < ward_max:
 			ward = minf(
 				ward_max,
-				ward + (
-					ward_regen_base +
-					ward_regen_per_add * float(_alive_add_count())
-				) * delta
+				ward + (ward_regen_base + ward_regen_per_add * float(_alive_add_count())) * delta
 			)
 
 	if _bar != null and is_instance_valid(_bar) and _state != State.DEAD:
@@ -1934,27 +1863,15 @@ func _move_and_face(delta: float) -> void:
 
 		pos += dir * move_speed * delta
 
-		var flat := Vector3(
-			pos.x - _arena_center.x,
-			0,
-			pos.z - _arena_center.z
-		)
+		var flat := Vector3(pos.x - _arena_center.x, 0, pos.z - _arena_center.z)
 
 		if flat.length() > _arena_radius:
 			flat = flat.normalized() * _arena_radius
-			pos = Vector3(
-				_arena_center.x + flat.x,
-				pos.y,
-				_arena_center.z + flat.z
-			)
+			pos = Vector3(_arena_center.x + flat.x, pos.y, _arena_center.z + flat.z)
 
 		var yaw := atan2(-to.x, -to.z) + deg_to_rad(facing_offset_degrees)
 
-		rotation.y = lerp_angle(
-			rotation.y,
-			yaw,
-			minf(1.0, 6.0 * delta)
-		)
+		rotation.y = lerp_angle(rotation.y, yaw, minf(1.0, 6.0 * delta))
 
 	if not _is_hit_animating and not _awakening_animating:
 		if moving_backward:
@@ -1977,9 +1894,7 @@ func _tick_downed(delta: float) -> void:
 
 	if _bar != null and is_instance_valid(_bar):
 		_bar.set_reassembly(
-			true,
-			_reassemble_t / reassemble_time,
-			maxf(0.0, reassemble_time - _reassemble_t)
+			true, _reassemble_t / reassemble_time, maxf(0.0, reassemble_time - _reassemble_t)
 		)
 
 	_pulse_t += delta
@@ -1999,31 +1914,19 @@ func _tick_downed(delta: float) -> void:
 
 
 func _tick_aura(delta: float) -> void:
-	var on := (
-		_state == State.FIGHTING
-		or _state == State.INTRO
-		or _state == State.TRANSITION
-	)
+	var on := _state == State.FIGHTING or _state == State.INTRO or _state == State.TRANSITION
 
 	var target := 0.0
 
 	if on:
 		target = (
-			1.4
-			+ (1.2 if _vulnerable_t > 0.0 else 0.0)
-			+ 0.2 * sin(Time.get_ticks_msec() / 200.0)
+			1.4 + (1.2 if _vulnerable_t > 0.0 else 0.0) + 0.2 * sin(Time.get_ticks_msec() / 200.0)
 		)
 
-	_aura.light_energy = lerpf(
-		_aura.light_energy,
-		target,
-		minf(1.0, 4.0 * delta)
-	)
+	_aura.light_energy = lerpf(_aura.light_energy, target, minf(1.0, 4.0 * delta))
 
 	_aura.light_color = _color()
-	_rune_ring.rotation.y += delta * (
-		0.8 if _vulnerable_t <= 0.0 else 2.4
-	)
+	_rune_ring.rotation.y += delta * (0.8 if _vulnerable_t <= 0.0 else 2.4)
 
 	_rune_ring.visible = on and not _blinking
 
@@ -2037,6 +1940,7 @@ func _tick_aura(delta: float) -> void:
 # ==================================================================================
 # SANCTUM ROOM FX
 # ==================================================================================
+
 
 func _room_idle() -> void:
 	_core_target = _core_base
@@ -2061,12 +1965,7 @@ func _room_portcullis(close: bool) -> void:
 
 	var y := _portcullis_closed_y if close else _portcullis_open_y
 
-	create_tween().tween_property(
-		_portcullis,
-		"position:y",
-		y,
-		1.3
-	).set_trans(Tween.TRANS_SINE)
+	create_tween().tween_property(_portcullis, "position:y", y, 1.3).set_trans(Tween.TRANS_SINE)
 
 
 func _apply_aspect() -> void:
@@ -2109,22 +2008,18 @@ func _tick_room(delta: float) -> void:
 		_core_mat.emission_energy_multiplier = _core_cur
 
 	if _core_light:
-		_core_light.light_energy = (
-			_core_light_base * (_core_cur / maxf(_core_base, 0.01))
-		)
+		_core_light.light_energy = (_core_light_base * (_core_cur / maxf(_core_base, 0.01)))
 
 	var dirs := [1.0, -1.3, 1.9]
 
 	for i in range(_rings.size()):
-		_rings[i].rotate_object_local(
-			Vector3.UP,
-			delta * _ring_speed * float(dirs[i % 3])
-		)
+		_rings[i].rotate_object_local(Vector3.UP, delta * _ring_speed * float(dirs[i % 3]))
 
 
 # ==================================================================================
 # GENERAL HELPERS
 # ==================================================================================
+
 
 func _wait(t: float) -> void:
 	await get_tree().create_timer(t, false).timeout
@@ -2160,6 +2055,7 @@ func _cast_flash(_seconds: float) -> void:
 # BOSS VISIBILITY AND COLLISION
 # ==================================================================================
 
+
 func _set_boss_visible(should_be_visible: bool) -> void:
 	visible = should_be_visible
 
@@ -2182,8 +2078,7 @@ func _collect_and_disable_collisions(parent_node: Node) -> void:
 
 			if not _collision_backup.has(instance_id):
 				_collision_backup[instance_id] = [
-					collision_node.collision_layer,
-					collision_node.collision_mask
+					collision_node.collision_layer, collision_node.collision_mask
 				]
 
 			collision_node.collision_layer = 0
@@ -2210,6 +2105,7 @@ func _restore_child_collisions() -> void:
 # VISUAL FX HELPERS
 # ==================================================================================
 
+
 func _floor_y() -> float:
 	var np := _nearest_player()
 	return np.global_position.y if np else _arena_center.y
@@ -2230,10 +2126,10 @@ func _random_arena_point(min_from_players: float) -> Vector3:
 		var ok := true
 
 		for pl in _players():
-			if Vector2(
-				pl.global_position.x - p.x,
-				pl.global_position.z - p.z
-			).length() < min_from_players:
+			if (
+				Vector2(pl.global_position.x - p.x, pl.global_position.z - p.z).length()
+				< min_from_players
+			):
 				ok = false
 
 		best = p
@@ -2306,7 +2202,6 @@ func _ground_disc(
 
 
 func _make_bone_pile(pos: Vector3) -> Node3D:
-
 	var root := Node3D.new()
 	root.name = "Veyl_Bone_Pile"
 
@@ -2345,16 +2240,10 @@ func _make_bone_pile(pos: Vector3) -> Node3D:
 		rib.material_override = bone_mat
 
 		rib.position = Vector3(
-			randf_range(-0.12, 0.12),
-			0.14 + float(i) * 0.035,
-			randf_range(-0.18, 0.18)
+			randf_range(-0.12, 0.12), 0.14 + float(i) * 0.035, randf_range(-0.18, 0.18)
 		)
 
-		rib.rotation = Vector3(
-			randf_range(-0.4, 0.4),
-			randf() * TAU,
-			randf_range(-1.0, 1.0)
-		)
+		rib.rotation = Vector3(randf_range(-0.4, 0.4), randf() * TAU, randf_range(-1.0, 1.0))
 
 		root.add_child(rib)
 
@@ -2370,16 +2259,10 @@ func _make_bone_pile(pos: Vector3) -> Node3D:
 		bone.material_override = bone_mat
 
 		bone.position = Vector3(
-			randf_range(-0.48, 0.48),
-			randf_range(0.04, 0.17),
-			randf_range(-0.42, 0.42)
+			randf_range(-0.48, 0.48), randf_range(0.04, 0.17), randf_range(-0.42, 0.42)
 		)
 
-		bone.rotation = Vector3(
-			randf_range(-0.5, 0.5),
-			randf() * TAU,
-			randf_range(-1.4, 1.4)
-		)
+		bone.rotation = Vector3(randf_range(-0.5, 0.5), randf() * TAU, randf_range(-1.4, 1.4))
 
 		root.add_child(bone)
 
@@ -2407,11 +2290,7 @@ func _make_bone_pile(pos: Vector3) -> Node3D:
 
 		eye.mesh = eye_mesh
 		eye.material_override = dark_mat
-		eye.position = Vector3(
-			-0.065 + float(i) * 0.13,
-			0.25,
-			0.29
-		)
+		eye.position = Vector3(-0.065 + float(i) * 0.13, 0.25, 0.29)
 
 		root.add_child(eye)
 
@@ -2458,6 +2337,7 @@ func _cleanup_fx() -> void:
 # PLAYERS
 # ==================================================================================
 
+
 func _is_player(n: Node) -> bool:
 	for g in player_groups:
 		if n.is_in_group(g):
@@ -2496,6 +2376,7 @@ func _nearest_player() -> Node3D:
 
 	return best
 
+
 func _hurt_player(p: Variant, amount: float) -> void:
 	if not is_instance_valid(p):
 		return
@@ -2511,9 +2392,9 @@ func _hurt_player(p: Variant, amount: float) -> void:
 	if not _warned_damage_api:
 		_warned_damage_api = true
 		push_warning(
-			"Veyl: couldn't damage '%s'. Add its damage method name to player_damage_methods."
-			% p
+			"Veyl: couldn't damage '%s'. Add its damage method name to player_damage_methods." % p
 		)
+
 
 func _call_damage(obj: Object, amount: float) -> bool:
 	for m in player_damage_methods:
@@ -2523,11 +2404,13 @@ func _call_damage(obj: Object, amount: float) -> bool:
 
 	return false
 
+
 func _call_with_optional(obj: Object, method_name: StringName, amount: float) -> void:
 	if _required_args(obj, method_name) >= 1:
 		obj.call(method_name, amount)
 	else:
 		obj.call(method_name)
+
 
 func _required_args(obj: Object, method: StringName) -> int:
 	var key := "%s|%s" % [str(obj.get_script()), method]
@@ -2544,6 +2427,7 @@ func _required_args(obj: Object, method: StringName) -> int:
 
 	_method_cache[key] = req
 	return req
+
 
 func _to_float(v: Variant) -> float:
 	if typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT:

@@ -1,4 +1,3 @@
-
 extends MeshInstance3D
 
 @export var speed: float = 12.0
@@ -84,10 +83,7 @@ func set_spell(spell: String) -> void:
 	visual_instance = visual_scene.instantiate() as Node3D
 
 	if visual_instance == null:
-		push_warning(
-			"The visual for " + spell_name
-			+ " must have a Node3D-compatible root."
-		)
+		push_warning("The visual for " + spell_name + " must have a Node3D-compatible root.")
 		return
 
 	add_child(visual_instance)
@@ -133,6 +129,7 @@ func _physics_process(delta: float) -> void:
 # DAMAGEABLE TARGET DETECTION
 # ============================================================
 
+
 func _find_damageable_ancestor(body: Node) -> Node:
 	var current: Node = body
 
@@ -153,6 +150,7 @@ func _find_damageable_ancestor(body: Node) -> Node:
 # ============================================================
 # HIT DETECTION
 # ============================================================
+
 
 func _check_for_hits() -> void:
 	if already_hit or not is_instance_valid(hit_area):
@@ -204,9 +202,7 @@ func _check_for_hits() -> void:
 				or (
 					area.has_method("receive_spell")
 					and area.get_script() != null
-					and str(area.get_script().resource_path).ends_with(
-						"ice_shrine.gd"
-					)
+					and str(area.get_script().resource_path).ends_with("ice_shrine.gd")
 				)
 			)
 
@@ -220,8 +216,7 @@ func _check_for_hits() -> void:
 					return
 				else:
 					print(
-						"DEBUG: Ice target detected, but it has no "
-						+ "receive_spell() method: ",
+						"DEBUG: Ice target detected, but it has no " + "receive_spell() method: ",
 						area.get_path()
 					)
 
@@ -240,6 +235,7 @@ func _check_for_hits() -> void:
 # ============================================================
 # LANDING: WHAT EACH SPELL ACTUALLY DOES
 # ============================================================
+
 
 func _land(primary: Node) -> void:
 	if already_hit:
@@ -265,9 +261,7 @@ func _land(primary: Node) -> void:
 func _land_fire(primary: Node) -> void:
 	for enemy in _collect_targets(primary):
 		var impact: float = (
-			fire_impact_damage
-			* damage_multiplier
-			* StatusEffects.get_damage_multiplier(enemy)
+			fire_impact_damage * damage_multiplier * StatusEffects.get_damage_multiplier(enemy)
 		)
 
 		enemy.call("take_damage", impact)
@@ -277,21 +271,13 @@ func _land_fire(primary: Node) -> void:
 		if status != null:
 			status.ignite()
 
-		print(
-			"Fireball hits ",
-			enemy.name,
-			" for ",
-			impact,
-			" damage!"
-		)
+		print("Fireball hits ", enemy.name, " for ", impact, " damage!")
 
 
 func _land_ice(primary: Node) -> void:
 	for enemy in _collect_targets(primary):
 		var impact: float = (
-			ice_impact_damage
-			* damage_multiplier
-			* StatusEffects.get_damage_multiplier(enemy)
+			ice_impact_damage * damage_multiplier * StatusEffects.get_damage_multiplier(enemy)
 		)
 
 		enemy.call("take_damage", impact)
@@ -301,13 +287,7 @@ func _land_ice(primary: Node) -> void:
 		if status != null:
 			status.chill()
 
-		print(
-			"Ice hits ",
-			enemy.name,
-			" for ",
-			impact,
-			" damage!"
-		)
+		print("Ice hits ", enemy.name, " for ", impact, " damage!")
 
 
 func _land_heal() -> void:
@@ -326,6 +306,7 @@ func _land_heal() -> void:
 # ============================================================
 # TARGET GATHERING
 # ============================================================
+
 
 func _collect_targets(primary: Node) -> Array[Node3D]:
 	var targets: Array[Node3D] = _enemies_near(global_position, splash_radius)
@@ -386,6 +367,7 @@ func _is_dead(node: Node) -> bool:
 # ============================================================
 # IMPACT FLASH
 # ============================================================
+
 
 func _spawn_flash(color: Color, radius: float) -> void:
 	var scene := get_tree().current_scene

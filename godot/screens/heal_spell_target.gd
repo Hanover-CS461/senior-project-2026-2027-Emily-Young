@@ -16,10 +16,7 @@ func _ready() -> void:
 	heal_station = get_node_or_null(heal_station_path)
 
 	if heal_station == null:
-		push_warning(
-			"HealSpellTarget could not find HealStation. "
-			+ "Check heal_station_path."
-		)
+		push_warning("HealSpellTarget could not find HealStation. " + "Check heal_station_path.")
 	else:
 		print("DEBUG: Heal spell target ready.")
 

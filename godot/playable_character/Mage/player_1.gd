@@ -1,4 +1,3 @@
-
 extends CharacterBody3D
 
 const WALK_SPEED: float = 2.0
@@ -45,9 +44,7 @@ func _ready() -> void:
 
 	# The animation loops only while the Mage is charging.
 	if animation_player.has_animation(SPELLCAST_ANIMATION):
-		var spell_animation: Animation = animation_player.get_animation(
-			SPELLCAST_ANIMATION
-		)
+		var spell_animation: Animation = animation_player.get_animation(SPELLCAST_ANIMATION)
 		spell_animation.loop_mode = Animation.LOOP_LINEAR
 	else:
 		push_warning("Mage spellcasting animation not found: " + SPELLCAST_ANIMATION)
@@ -95,10 +92,7 @@ func _cycle_spell(direction: int) -> void:
 
 	var selected_spell: int = int(arduino.get("selected_spell"))
 
-	selected_spell = posmod(
-		selected_spell + direction,
-		spells.size()
-	)
+	selected_spell = posmod(selected_spell + direction, spells.size())
 
 	arduino.set("selected_spell", selected_spell)
 
@@ -135,10 +129,7 @@ func apply_power_upgrade(multiplier: float) -> bool:
 
 	spell_damage_multiplier *= maxf(multiplier, 1.0)
 
-	print(
-		"Mage spell damage multiplier: ",
-		spell_damage_multiplier
-	)
+	print("Mage spell damage multiplier: ", spell_damage_multiplier)
 
 	return true
 
@@ -149,11 +140,7 @@ func get_spell_damage_multiplier() -> float:
 
 # AIMING SYSTEM
 func _cancel_aiming() -> void:
-	var aiming_node: Node = find_child(
-		"MageAiming",
-		true,
-		false
-	)
+	var aiming_node: Node = find_child("MageAiming", true, false)
 
 	if aiming_node == null:
 		# Also support an aiming node with a different name
@@ -180,14 +167,10 @@ func _input(event: InputEvent) -> void:
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			rotate_y(-event.relative.x * mouse_sensitivity)
 
-			camera_pivot.rotate_x(
-				event.relative.y * mouse_sensitivity
-			)
+			camera_pivot.rotate_x(event.relative.y * mouse_sensitivity)
 
 			camera_pivot.rotation.x = clampf(
-				camera_pivot.rotation.x,
-				-look_up_down_limit,
-				look_up_down_limit
+				camera_pivot.rotation.x, -look_up_down_limit, look_up_down_limit
 			)
 
 	# Capture the mouse when clicking in the game.
@@ -212,10 +195,7 @@ func _physics_process(delta: float) -> void:
 
 	# Hit animation state.
 	if is_hit:
-		if (
-			animation_player.current_animation_position
-			>= animation_player.current_animation_length
-		):
+		if animation_player.current_animation_position >= animation_player.current_animation_length:
 			is_hit = false
 
 	# ARDUINO CAMERA
@@ -229,18 +209,12 @@ func _physics_process(delta: float) -> void:
 		if absf(camera_y) < camera_dead_zone:
 			camera_y = 0.0
 
-		rotate_y(
-			-camera_x * joystick_camera_sensitivity * delta
-		)
+		rotate_y(-camera_x * joystick_camera_sensitivity * delta)
 
-		camera_pivot.rotate_x(
-			camera_y * joystick_camera_sensitivity * delta
-		)
+		camera_pivot.rotate_x(camera_y * joystick_camera_sensitivity * delta)
 
 		camera_pivot.rotation.x = clampf(
-			camera_pivot.rotation.x,
-			-look_up_down_limit,
-			look_up_down_limit
+			camera_pivot.rotation.x, -look_up_down_limit, look_up_down_limit
 		)
 
 	# MOVEMENT: KEYBOARD + ARDUINO
@@ -284,12 +258,7 @@ func _physics_process(delta: float) -> void:
 		jump_requested = true
 		arduino.jump_pressed = false
 
-	if (
-		jump_requested
-		and is_on_floor()
-		and not is_landing
-		and not is_hit
-	):
+	if jump_requested and is_on_floor() and not is_landing and not is_hit:
 		is_casting_spell = false
 		velocity.y = JUMP_VELOCITY
 		is_jumping = true
@@ -310,26 +279,18 @@ func _physics_process(delta: float) -> void:
 			velocity.z = direction.z * RUN_SPEED
 
 			if not is_jumping and not is_landing and not is_hit:
-				play_animation(
-					"Rig_Medium_MovementBasic/Running_A"
-				)
+				play_animation("Rig_Medium_MovementBasic/Running_A")
 		else:
 			velocity.x = direction.x * WALK_SPEED
 			velocity.z = direction.z * WALK_SPEED
 
 			if not is_jumping and not is_landing and not is_hit:
 				if local_direction.z > 0.15:
-					play_animation(
-						"Rig_Medium_MovementBasic/Walking_C"
-					)
+					play_animation("Rig_Medium_MovementBasic/Walking_C")
 				elif local_direction.z < -0.15:
-					play_animation(
-						"Rig_Medium_MovementAdvanced/Walking_Backwards"
-					)
+					play_animation("Rig_Medium_MovementAdvanced/Walking_Backwards")
 				else:
-					play_animation(
-						"Rig_Medium_MovementBasic/Walking_C"
-					)
+					play_animation("Rig_Medium_MovementBasic/Walking_C")
 	else:
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -348,12 +309,8 @@ func _physics_process(delta: float) -> void:
 		play_animation("Rig_Medium_MovementBasic/Jump_Land")
 
 	if is_landing:
-		var landing_length: float = (
-			animation_player.current_animation_length
-		)
-		var landing_position: float = (
-			animation_player.current_animation_position
-		)
+		var landing_length: float = animation_player.current_animation_length
+		var landing_position: float = animation_player.current_animation_position
 
 		if landing_position < landing_length - 0.35:
 			return
@@ -362,26 +319,19 @@ func _physics_process(delta: float) -> void:
 
 		if direction.length() > 0.0:
 			if should_run:
-				play_animation(
-					"Rig_Medium_MovementBasic/Running_A"
-				)
+				play_animation("Rig_Medium_MovementBasic/Running_A")
 			elif local_direction.z > 0.15:
-				play_animation(
-					"Rig_Medium_MovementBasic/Walking_C"
-				)
+				play_animation("Rig_Medium_MovementBasic/Walking_C")
 			elif local_direction.z < -0.15:
-				play_animation(
-					"Rig_Medium_MovementAdvanced/Walking_Backwards"
-				)
+				play_animation("Rig_Medium_MovementAdvanced/Walking_Backwards")
 			else:
-				play_animation(
-					"Rig_Medium_MovementBasic/Walking_C"
-				)
+				play_animation("Rig_Medium_MovementBasic/Walking_C")
 		else:
 			play_animation("Rig_Medium_General/Idle_A")
 
 
 # HEALTH / DAMAGE
+
 
 func take_damage(amount: int) -> void:
 	if is_dead or amount <= 0:
@@ -391,12 +341,7 @@ func take_damage(amount: int) -> void:
 
 	update_health_bar()
 
-	print(
-		"Player 1 health: ",
-		health,
-		"/",
-		max_health
-	)
+	print("Player 1 health: ", health, "/", max_health)
 
 	if health <= 0:
 		is_dead = true
@@ -430,20 +375,17 @@ func _notify_game_manager_of_death() -> void:
 	var game_manager: Node = get_node_or_null("/root/GameManager")
 
 	if game_manager == null:
-		push_warning(
-			"Mage died, but /root/GameManager was not found."
-		)
+		push_warning("Mage died, but /root/GameManager was not found.")
 		return
 
 	if game_manager.has_method("check_team_wipe"):
 		game_manager.call_deferred("check_team_wipe")
 	else:
-		push_warning(
-			"GameManager does not have check_team_wipe()."
-		)
+		push_warning("GameManager does not have check_team_wipe().")
 
 
 # HEALTH UI REFRESH
+
 
 func update_health_bar() -> void:
 	# This method allows the upgrade pedestal to notify
@@ -455,6 +397,7 @@ func update_health_bar() -> void:
 
 
 # REVIVE
+
 
 func revive(spawn_position: Vector3) -> void:
 	global_position = spawn_position
@@ -479,10 +422,4 @@ func revive(spawn_position: Vector3) -> void:
 
 	update_health_bar()
 
-	print(
-		"Player 1 revived with ",
-		health,
-		"/",
-		max_health,
-		" health!"
-	)
+	print("Player 1 revived with ", health, "/", max_health, " health!")

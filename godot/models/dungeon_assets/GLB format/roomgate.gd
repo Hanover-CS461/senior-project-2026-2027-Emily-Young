@@ -20,10 +20,7 @@ func _ready() -> void:
 
 
 func _on_body_entered(body: Node3D) -> void:
-	if body.is_in_group("players") \
-	or body.is_in_group("player1") \
-	or body.is_in_group("player2"):
-
+	if body.is_in_group("players") or body.is_in_group("player1") or body.is_in_group("player2"):
 		gate_open = true
 		print("Player entered! Opening metal gate!")
 
@@ -34,7 +31,4 @@ func _process(delta: float) -> void:
 
 	var target_position: Vector3 = starting_position + Vector3.UP * open_height
 
-	position = position.lerp(
-		target_position,
-		open_speed * delta
-	)
+	position = position.lerp(target_position, open_speed * delta)

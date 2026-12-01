@@ -6,8 +6,10 @@ extends Node3D
 @onready var player1_viewport = $SplitScreen/VBoxContainer/Player1Viewport/SubViewport
 @onready var player2_viewport = $SplitScreen/VBoxContainer/Player2Viewport/SubViewport
 
-@onready var player1_split_camera = $SplitScreen/VBoxContainer/Player1Viewport/SubViewport/Player1SplitCamera
-@onready var player2_split_camera = $SplitScreen/VBoxContainer/Player2Viewport/SubViewport/Player2SplitCamera
+@onready
+var player1_split_camera = $SplitScreen/VBoxContainer/Player1Viewport/SubViewport/Player1SplitCamera
+@onready
+var player2_split_camera = $SplitScreen/VBoxContainer/Player2Viewport/SubViewport/Player2SplitCamera
 
 
 func _ready():
@@ -19,6 +21,7 @@ func _ready():
 
 	player1_split_camera.current = true
 	player2_split_camera.current = true
+
 
 func _process(_delta):
 	player1_split_camera.global_transform = player1_camera.global_transform
