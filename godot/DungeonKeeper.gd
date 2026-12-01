@@ -9,8 +9,6 @@ var interaction_used: bool = false
 
 
 func _ready() -> void:
-	print("DUNGEON KEEPER: Ready. Node path: ", get_path())
-
 	if interaction_area == null:
 		push_error("Dungeon Keeper: InteractionArea is missing or is not an Area3D.")
 		return
@@ -21,8 +19,6 @@ func _ready() -> void:
 	if quest_master_ui == null:
 		push_warning("Dungeon Keeper: Assign the QuestMasterUI node in the Inspector.")
 	else:
-		print("DUNGEON KEEPER: Quest Master assigned: ", quest_master_ui.get_path())
-
 		if not quest_master_ui.closed.is_connected(_on_quest_master_closed):
 			quest_master_ui.closed.connect(_on_quest_master_closed)
 
@@ -40,25 +36,18 @@ func _process(_delta: float) -> void:
 	if quest_master_ui.is_open():
 		return
 
+	# Either player can interact with the Quest Master.
 	var mage_interact: bool = PlayerInput.consume_interaction(1)
 	var knight_interact: bool = PlayerInput.consume_interaction(2)
 
 	if mage_interact or knight_interact:
-		print("DUNGEON KEEPER: Interaction detected.")
-		print("DUNGEON KEEPER: Opening Quest Master UI.")
+		print("Dungeon Keeper: Interaction detected.")
 
 		quest_master_ui.open()
 
+		# Only lock interaction if the UI successfully opened.
 		if quest_master_ui.is_open():
 			interaction_used = true
-			print("DUNGEON KEEPER: Quest Master opened successfully.")
-		else:
-			print(
-				(
-					"DUNGEON KEEPER: Quest Master did not open. "
-					+ "Check the QuestMasterUI errors above."
-				)
-			)
 
 
 func _on_body_entered(body: Node3D) -> void:
@@ -90,4 +79,4 @@ func _is_player(body: Node3D) -> bool:
 
 func _on_quest_master_closed() -> void:
 	interaction_used = false
-	print("DUNGEON KEEPER: Quest Master interaction reset.")
+	print("Dungeon Keeper: Quest Master interaction reset.")

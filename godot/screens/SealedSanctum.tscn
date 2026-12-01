@@ -48,7 +48,7 @@
 [ext_resource type="Script" uid="uid://6sd22mpjt05t" path="res://enemies/skeleton_mage.gd" id="47_npcey"]
 [ext_resource type="PackedScene" uid="uid://sqf8fxm1m1mf" path="res://enemies/skeleton_minion.tscn" id="48_dmw4s"]
 [ext_resource type="PackedScene" path="res://enemies/skeleton_mage_bolt.tscn" id="49_djrnw"]
-[ext_resource type="Script" uid="uid://bpqi511mpieki" path="res://enemies/BossSpawnVisiblity.gd" id="49_jiqn2"]
+[ext_resource type="Script" uid="uid://bpqi511mpieki" path="res://enemies/BossSpawnVisibility.gd" id="49_jiqn2"]
 [ext_resource type="PackedScene" path="res://enemies/victory_screen.tscn" id="49_r27lh"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_7dm0k"]
