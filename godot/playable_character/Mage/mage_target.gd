@@ -7,7 +7,6 @@ extends Node3D
 @export var spawn_forward_offset: float = 1.2
 @export var spawn_height_offset: float = 0.8
 
-# Keyboard aiming charge speed.
 @export var keyboard_aim_distance_speed: float = 3.0
 
 var arduino: Variant = null
@@ -25,7 +24,6 @@ var keyboard_aim_distance: float = 0.0
 func _ready() -> void:
 	arduino = ArduinoMage
 	visible = false
-
 	keyboard_aim_distance = minimum_distance
 
 	if circle == null:
@@ -35,21 +33,59 @@ func _ready() -> void:
 		push_error("Mage aiming: AimLine node not found.")
 
 
+func _get_mage() -> Node:
+	return get_parent()
+
+
+func _mage_is_dead() -> bool:
+	var mage := _get_mage()
+
+	if not is_instance_valid(mage):
+		return true
+
+	return bool(mage.get("is_dead"))
+
+
+func _cancel_spellcasting() -> void:
+	keyboard_was_aiming = false
+	is_charging = false
+	visible = false
+
+	var mage := _get_mage()
+
+	if is_instance_valid(mage):
+		if mage.has_method("finish_spellcasting"):
+			mage.call("finish_spellcasting")
+
+	# Reset the controller slider state so a held slider
+	# cannot immediately resume casting after revival.
+	has_initialized_slider = false
+
+
 func _start_spellcasting() -> void:
-	var mage: Node = get_parent()
+	if _mage_is_dead():
+		return
+
+	var mage := _get_mage()
 
 	if is_instance_valid(mage) and mage.has_method("play_spellcasting_animation"):
 		mage.call("play_spellcasting_animation")
 
 
 func _finish_spellcasting() -> void:
-	var mage: Node = get_parent()
+	var mage := _get_mage()
 
 	if is_instance_valid(mage) and mage.has_method("finish_spellcasting"):
 		mage.call("finish_spellcasting")
 
 
 func _process(delta: float) -> void:
+	# DEAD PLAYERS CANNOT AIM OR CAST.
+	if _mage_is_dead():
+		if keyboard_was_aiming or is_charging or visible:
+			_cancel_spellcasting()
+		return
+
 	if not is_instance_valid(arduino):
 		return
 
@@ -65,16 +101,13 @@ func _process(delta: float) -> void:
 
 	if keyboard_aiming:
 		if not keyboard_was_aiming:
-			# Start close to the Mage every time.
 			keyboard_aim_distance = minimum_distance
 			is_charging = false
-
 			_start_spellcasting()
 
 		keyboard_was_aiming = true
 		visible = true
 
-		# Gradually extend the target while Control is held.
 		keyboard_aim_distance += keyboard_aim_distance_speed * delta
 		keyboard_aim_distance = clampf(
 			keyboard_aim_distance,
@@ -86,15 +119,16 @@ func _process(delta: float) -> void:
 		return
 
 	elif keyboard_was_aiming:
-		# Releasing Control casts at the current distance.
 		keyboard_was_aiming = false
 		visible = false
-		cast_spell()
+
+		if not _mage_is_dead():
+			cast_spell()
+
 		return
 
 	# ----------------------------------------
 	# ARDUINO SLIDER AIMING
-	# Preserve existing controller behavior.
 	# ----------------------------------------
 
 	if not arduino.has_received_slider:
@@ -131,7 +165,9 @@ func _process(delta: float) -> void:
 
 	else:
 		if is_charging:
-			cast_spell()
+			if not _mage_is_dead():
+				cast_spell()
+
 			is_charging = false
 
 		visible = false
@@ -157,6 +193,11 @@ func _update_aim_visuals(distance: float) -> void:
 
 
 func cast_spell() -> void:
+	# FINAL SAFETY CHECK: NEVER CAST WHILE DEAD.
+	if _mage_is_dead():
+		_cancel_spellcasting()
+		return
+
 	if projectile_scene == null:
 		push_error("Mage aiming: Projectile scene is not assigned.")
 		_finish_spellcasting()
@@ -185,6 +226,15 @@ func cast_spell() -> void:
 	)
 
 	var projectile: Node = projectile_scene.instantiate()
+
+	var multiplier: float = 1.0
+
+	if "spell_damage_multiplier" in mage:
+		multiplier = float(mage.get("spell_damage_multiplier"))
+
+	if projectile.has_method("set_damage_multiplier"):
+		projectile.call("set_damage_multiplier", multiplier)
+
 	var active_scene: Node = get_tree().current_scene
 
 	if active_scene == null:
@@ -236,9 +286,10 @@ func cast_spell() -> void:
 	print(
 		"Mage cast: ",
 		spell_name,
+		" | Damage multiplier: ",
+		multiplier,
 		" | Target: ",
 		target_position
 	)
 
-	# The projectile has launched. Stop the casting animation now.
 	_finish_spellcasting()

@@ -51,7 +51,8 @@ const DAMAGE_NAMES: Array[String] = [
 	"projectile_damage",
 	"spell_damage",
 	"melee_damage",
-	"sword_damage"
+	"sword_damage",
+	"spell_damage_multiplier"
 ]
 
 const REFRESH_METHODS: Array[String] = [
@@ -470,6 +471,13 @@ func apply_power(player: Node) -> void:
 			"Power upgrade: No compatible damage property found on "
 			+ player.name
 		)
+
+		popup(
+			player,
+			"NO DAMAGE PROPERTY FOUND",
+			Color(1.0, 0.4, 0.45)
+		)
+		return
 
 	var bonus_percent: int = int(
 		round((damage_multiplier - 1.0) * 100.0)

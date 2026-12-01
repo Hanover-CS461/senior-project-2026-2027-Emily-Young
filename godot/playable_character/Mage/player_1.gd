@@ -26,6 +26,11 @@ var is_casting_spell: bool = false
 var max_health: int = 100
 var health: int = 100
 
+# POWER UPGRADE
+# 1.0 = normal damage
+# 1.25 = 25% increased spell damage
+var spell_damage_multiplier: float = 1.0
+
 var arduino: Variant = null
 
 # Read by the aiming script to trigger the existing projectile system.
@@ -71,6 +76,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _cycle_spell(direction: int) -> void:
+	if is_dead:
+		return
+
 	if not is_instance_valid(arduino):
 		return
 
@@ -115,9 +123,52 @@ func play_spellcasting_animation() -> void:
 	play_animation(SPELLCAST_ANIMATION)
 
 
-# Called by Mage Target immediately after the projectile launches.
+# Called by MageAiming immediately after the projectile launches.
 func finish_spellcasting() -> void:
 	is_casting_spell = false
+
+
+# POWER UPGRADE
+func apply_power_upgrade(multiplier: float) -> bool:
+	if is_dead:
+		return false
+
+	spell_damage_multiplier *= maxf(multiplier, 1.0)
+
+	print(
+		"Mage spell damage multiplier: ",
+		spell_damage_multiplier
+	)
+
+	return true
+
+
+func get_spell_damage_multiplier() -> float:
+	return spell_damage_multiplier
+
+
+# AIMING SYSTEM
+func _cancel_aiming() -> void:
+	var aiming_node: Node = find_child(
+		"MageAiming",
+		true,
+		false
+	)
+
+	if aiming_node == null:
+		# Also support an aiming node with a different name
+		# if it is a direct child of Player1.
+		for child in get_children():
+			if child.has_method("_cancel_spellcasting"):
+				aiming_node = child
+				break
+
+	if aiming_node != null:
+		if aiming_node.has_method("_cancel_spellcasting"):
+			aiming_node.call("_cancel_spellcasting")
+
+	is_casting_spell = false
+	keyboard_cast_requested = false
 
 
 func _input(event: InputEvent) -> void:
@@ -152,7 +203,7 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 
-	# Dead players cannot move.
+	# Dead players cannot move or control their character.
 	if is_dead:
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -356,6 +407,9 @@ func take_damage(amount: int) -> void:
 		keyboard_cast_requested = false
 		velocity = Vector3.ZERO
 
+		# Immediately cancel any active spell charge.
+		_cancel_aiming()
+
 		animation_player.stop()
 		current_animation = ""
 		animation_player.play("Rig_Medium_General/Death_B")
@@ -403,9 +457,6 @@ func update_health_bar() -> void:
 # REVIVE
 
 func revive(spawn_position: Vector3) -> void:
-	# Do not check is_dead here.
-	# A checkpoint scene reload creates new players whose
-	# is_dead value is already false.
 	global_position = spawn_position
 	velocity = Vector3.ZERO
 
@@ -418,6 +469,9 @@ func revive(spawn_position: Vector3) -> void:
 	is_landing = false
 	is_casting_spell = false
 	keyboard_cast_requested = false
+
+	# Reset aiming state after revival.
+	_cancel_aiming()
 
 	animation_player.stop()
 	current_animation = ""
