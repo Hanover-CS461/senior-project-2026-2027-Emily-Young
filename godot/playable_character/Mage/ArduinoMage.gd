@@ -151,18 +151,18 @@ func _on_data_received(_port: String, data: PackedByteArray) -> void:
 			interact_pressed = true
 
 		elif line == "ENCODER_RIGHT":
-			selected_spell += 1
-
-			if selected_spell >= spells.size():
-				selected_spell = 0
-
-			print("Selected spell: ", spells[selected_spell])
-
-		elif line == "ENCODER_LEFT":
 			selected_spell -= 1
 
 			if selected_spell < 0:
 				selected_spell = spells.size() - 1
+
+			print("Selected spell: ", spells[selected_spell])
+
+		elif line == "ENCODER_LEFT":
+			selected_spell += 1
+
+			if selected_spell >= spells.size():
+				selected_spell = 0
 
 			print("Selected spell: ", spells[selected_spell])
 
