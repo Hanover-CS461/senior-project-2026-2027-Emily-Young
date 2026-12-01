@@ -59,6 +59,7 @@ The `docs/` folder is a Jekyll site deployed to GitHub Pages.
 │   ├── input/                Shared PlayerInput layer
 │   ├── lobby/                Lobby NPC interaction
 │   ├── ui/                   HUD, Quest Master UI, and portrait
+│   ├── audio/                Audio manager, music, ambience, and SFX
 │   ├── tests/                Headless unit and scene tests
 │   ├── addons/gdserial/      Serial-port GDExtension used to read the Arduinos
 │   └── models/               Dungeon and environment assets
@@ -270,4 +271,5 @@ and test checks, rebuild the Web export, and deploy the site through
 - Built with [Godot Engine](https://godotengine.org/) and Arduino-compatible hardware
 - Serial communication uses [GdSerial](https://github.com/SujithChristopher/gdserial)
   by Sujith Christopher (MIT license)
+- Placeholder music, ambience, and sound effects were synthesized for the project
 - Thanks to Hanover College faculty, classmates, and playtesters
