@@ -772,6 +772,35 @@ func take_damage(amount: Variant = 1.0, _a: Variant = null, _b: Variant = null) 
 		_enter_phase(p)
 
 
+# Burn ticks. Same ward / vulnerability math as take_damage, but it does
+# not wake a dormant boss and does not replay the hit animation every tick.
+func take_dot_damage(amount: float) -> void:
+	if amount <= 0.0 or _state != State.FIGHTING:
+		return
+
+	_since_hit = 0.0
+
+	if _vulnerable_t > 0.0:
+		health -= amount * vulnerable_multiplier
+	elif ward > 0.0:
+		ward -= amount
+		health -= amount * ward_leak
+
+		if ward <= 0.0:
+			_break_ward()
+	else:
+		health -= amount
+
+	if health <= 0.0:
+		_on_health_depleted()
+		return
+
+	var p := _phase_from_health()
+
+	if p > _phase:
+		_enter_phase(p)
+
+
 func apply_damage(a: Variant = 1.0, b: Variant = null, c: Variant = null) -> void:
 	take_damage(a, b, c)
 
