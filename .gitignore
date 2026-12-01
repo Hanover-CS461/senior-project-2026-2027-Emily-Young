@@ -1,5 +1,6 @@
 docs/_site
 docs/tmp
+build/
 
 # Editor and Windows temp files
 *.TMP
