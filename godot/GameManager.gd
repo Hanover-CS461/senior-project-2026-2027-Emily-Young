@@ -102,6 +102,9 @@ func show_game_over() -> void:
 
 	team_wipe_triggered = true
 
+	AudioManager.play_music("music/music_game_over.ogg", -4.0)
+	AudioManager.stop_ambience()
+
 	print("TEAM WIPE! Both players have been defeated.")
 
 	if not is_instance_valid(GAME_OVER_SCENE):

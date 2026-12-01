@@ -327,6 +327,8 @@ func open() -> void:
 	if _root.visible or _returning_to_menu:
 		return
 
+	AudioManager.play_sfx("ui/ui_pause_open.wav", 0.0, -5.0)
+
 	_prev_mouse_mode = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -351,6 +353,7 @@ func close() -> void:
 	_root.visible = false
 	get_tree().paused = false
 	Input.mouse_mode = _prev_mouse_mode
+	AudioManager.play_sfx("ui/ui_pause_close.wav", 0.0, -5.0)
 
 	pause_closed.emit()
 
@@ -379,6 +382,7 @@ func _show_only(panel: Control) -> void:
 func _open_sub(panel: Control, opener: Control) -> void:
 	_opener = opener
 	_show_only(panel)
+	AudioManager.play_sfx("ui/ui_panel_open.wav", 0.0, -6.0)
 
 	if panel == _confirm_panel:
 		_cancel_btn.grab_focus()
@@ -390,6 +394,7 @@ func _open_sub(panel: Control, opener: Control) -> void:
 
 
 func _back_to_main() -> void:
+	AudioManager.play_sfx("ui/ui_panel_close.wav", 0.0, -6.0)
 	_show_only(_main_panel)
 
 	if is_instance_valid(_opener):

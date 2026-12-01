@@ -222,6 +222,9 @@ func show_screen(extra_text: String = "") -> void:
 	_showing = true
 	_defeat_pending = false
 
+	AudioManager.play_music("music/music_victory.ogg", -4.0)
+	AudioManager.stop_ambience()
+
 	var lines: Array[String] = []
 
 	if _fight_start_ms > 0:
@@ -343,6 +346,7 @@ func _on_lobby() -> void:
 	if not _showing:
 		return
 
+	AudioManager.play_sfx("ui/ui_return_lobby_confirm.wav", 0.0, -5.0)
 	lobby_requested.emit()
 
 	if lobby_scene.is_empty():

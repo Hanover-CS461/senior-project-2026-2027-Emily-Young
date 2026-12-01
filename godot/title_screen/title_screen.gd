@@ -141,6 +141,9 @@ func _ready() -> void:
 
 	set_process(true)
 
+	AudioManager.play_music("music/music_title_lobby.ogg")
+	AudioManager.play_ambience("ambience/amb_lobby.ogg")
+
 	_play_intro()
 	_play.grab_focus()
 
@@ -532,6 +535,7 @@ func _open_panel(panel: Control, opener: Control) -> void:
 		current_panel.visible = current_panel == panel
 
 	_overlay.visible = true
+	AudioManager.play_sfx("ui/ui_panel_open.wav", 0.0, -6.0)
 
 	var back_button := panel.find_child("Back", true, false) as Button
 
@@ -549,6 +553,7 @@ func _on_info_link_clicked(meta: Variant) -> void:
 
 func _close_panel() -> void:
 	_overlay.visible = false
+	AudioManager.play_sfx("ui/ui_panel_close.wav", 0.0, -6.0)
 
 	if is_instance_valid(_opener):
 		_opener.grab_focus()
@@ -757,6 +762,7 @@ func _make_theme() -> Theme:
 
 
 func _show_toast(message: String, color: Color = FIRE) -> void:
+	AudioManager.play_sfx("ui/ui_error.wav", 0.0, -5.0)
 	_toast_label.text = message
 	_toast_label.add_theme_color_override("font_color", color)
 

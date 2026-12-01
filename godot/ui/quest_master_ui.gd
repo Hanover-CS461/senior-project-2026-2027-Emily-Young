@@ -157,6 +157,7 @@ func open() -> void:
 
 	_menu_nav_cooldown = menu_navigation_delay
 	_enter_button.grab_focus()
+	AudioManager.play_sfx("ui/ui_quest_open.wav", 0.0, -4.0)
 
 	opened.emit()
 
@@ -174,6 +175,7 @@ func close() -> void:
 		get_tree().paused = false
 
 	Input.mouse_mode = _prev_mouse
+	AudioManager.play_sfx("ui/ui_quest_close.wav", 0.0, -4.0)
 
 	closed.emit()
 
@@ -367,6 +369,8 @@ func _begin_launch() -> void:
 	_launching = true
 	_load_status_printed = false
 
+	AudioManager.play_music("ui/ui_loading_loop.ogg", -8.0)
+
 	_loading_name.text = "THE SEALED SANCTUM"
 	_loading_difficulty.text = "NORMAL DIFFICULTY"
 	_loading_tip.text = TIPS.pick_random()
@@ -481,6 +485,7 @@ func _finish_launch() -> void:
 
 func _launch_failed(message: String) -> void:
 	print("QUEST MASTER: LAUNCH FAILED: ", message)
+	AudioManager.play_sfx("ui/ui_error.wav", 0.0, -5.0)
 
 	_launching = false
 
@@ -495,6 +500,8 @@ func _launch_failed(message: String) -> void:
 
 	_loading_bar.value = 0.0
 	_enter_button.grab_focus()
+	AudioManager.play_music("music/music_title_lobby.ogg")
+	AudioManager.play_ambience("ambience/amb_lobby.ogg")
 
 
 # ============================================================

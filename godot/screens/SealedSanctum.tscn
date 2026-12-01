@@ -43,7 +43,6 @@
 [ext_resource type="PackedScene" uid="uid://br0l00hwa87go" path="res://enemies/skeleton_warrior.tscn" id="40_g4c8j"]
 [ext_resource type="PackedScene" uid="uid://ce1f1didwoasq" path="res://models/dungeon_assets/GLB format/checkpoint.tscn" id="42_gc4uv"]
 [ext_resource type="PackedScene" uid="uid://68yi8gbmdke8" path="res://models/dungeon_assets/GLB format/Virelune_BossRoom_SealedSanctum.glb" id="43_kpwsj"]
-[ext_resource type="AudioStream" uid="uid://cenmwqhkbn744" path="res://Audio/deuslower-dark-fantasy-ambient-dungeon-synthpiano-verse-248214.mp3" id="44_gc4uv"]
 [ext_resource type="PackedScene" uid="uid://cw1ii0iqeejs" path="res://enemies/skeleton_mage.tscn" id="45_kpwsj"]
 [ext_resource type="Script" uid="uid://6sd22mpjt05t" path="res://enemies/skeleton_mage.gd" id="47_npcey"]
 [ext_resource type="PackedScene" uid="uid://sqf8fxm1m1mf" path="res://enemies/skeleton_minion.tscn" id="48_dmw4s"]
@@ -603,12 +602,6 @@ shape = SubResource("BoxShape3D_npcey")
 
 [node name="Virelune_BossRoom_SealedSanctum2" parent="." unique_id=112465499 instance=ExtResource("43_kpwsj")]
 transform = Transform3D(-0.014448074, 0, -0.34679073, 0, 0.3470916, 0, 0.34679073, 0, -0.014448074, 41.591507, -1.0708952, -3.0340793)
-
-[node name="DeuslowerDarkFantasyAmbientDungeonSynthpianoVerse248214" type="AudioStreamPlayer3D" parent="." unique_id=275701306]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.452422, 0.5800004, 2.1274755)
-stream = ExtResource("44_gc4uv")
-autoplay = true
-max_distance = 2083.31
 
 [node name="skeleton_mage" parent="." unique_id=1031577088 instance=ExtResource("45_kpwsj")]
 transform = Transform3D(0.12558872, 0, -0.99208236, 0, 1, 0, 0.99208236, 0, 0.12558872, 41.544926, -0.8900535, -3.0365171)

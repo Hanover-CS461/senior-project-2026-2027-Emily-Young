@@ -22,7 +22,21 @@ func _ready():
 	player1_split_camera.current = true
 	player2_split_camera.current = true
 
+	call_deferred("_start_scene_audio")
+
 
 func _process(_delta):
 	player1_split_camera.global_transform = player1_camera.global_transform
 	player2_split_camera.global_transform = player2_camera.global_transform
+
+
+func _start_scene_audio() -> void:
+	var scene := get_tree().current_scene
+	var path := scene.scene_file_path if scene != null else ""
+
+	if path.ends_with("SealedSanctum.tscn"):
+		AudioManager.play_music("music/music_dungeon_exploration.ogg")
+		AudioManager.play_ambience("ambience/amb_minion_den.ogg")
+	else:
+		AudioManager.play_music("music/music_title_lobby.ogg")
+		AudioManager.play_ambience("ambience/amb_lobby.ogg")
