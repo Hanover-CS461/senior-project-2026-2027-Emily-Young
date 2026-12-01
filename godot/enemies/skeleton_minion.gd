@@ -411,6 +411,7 @@ func attack() -> void:
 	print("Skeleton Minion starts attacking ", target_player.name, "!")
 
 	is_attacking = true
+	AudioManager.play_sfx_3d("enemies/minion/minion_melee_swing.wav", global_position, 0.08, -8.0)
 
 	var attack_target = target_player.global_position
 	attack_target.y = global_position.y
@@ -440,6 +441,7 @@ func take_damage(amount: float) -> void:
 	print("Minion health: ", health, "/", max_health)
 
 	if health > 0.0:
+		AudioManager.play_sfx_3d("enemies/minion/minion_hit.wav", global_position, 0.1, -8.0)
 		is_hit = true
 		is_attacking = false
 		attack_timer_active = 0.0
@@ -481,6 +483,7 @@ func die() -> void:
 		return
 
 	print("Skeleton Minion died!")
+	AudioManager.play_sfx_3d("enemies/minion/minion_death.wav", global_position, 0.0, -5.0)
 
 	# Disable collision immediately, before the death animation.
 	disable_death_collision()
@@ -598,6 +601,7 @@ func start_awakening(apply_small_scale: bool) -> void:
 
 	is_awakening = true
 	visual_model.visible = true
+	AudioManager.play_sfx_3d("enemies/minion/minion_awaken.wav", global_position, 0.0, -6.0)
 
 	print("MINION VISIBLE. Starting awakening animation.")
 

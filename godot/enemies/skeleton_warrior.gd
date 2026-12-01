@@ -198,6 +198,7 @@ func start_wake_up() -> void:
 
 	visual_model.visible = true
 	velocity = Vector3.ZERO
+	AudioManager.play_sfx_3d("enemies/warrior/warrior_wake.wav", global_position, 0.0, -6.0)
 
 	print("Skeleton Bruiser: Player detected. Spawning.")
 
@@ -419,6 +420,11 @@ func raise_shield() -> void:
 	if is_attacking or is_shield_hit or is_flinching:
 		return
 
+	if not is_guarding:
+		AudioManager.play_sfx_3d(
+			"enemies/warrior/warrior_shield_raise.wav", global_position, 0.04, -8.0
+		)
+
 	is_guarding = true
 	play_animation(shield_hold_animation)
 
@@ -430,6 +436,10 @@ func lower_shield() -> void:
 func play_shield_hit() -> void:
 	if is_dead:
 		return
+
+	AudioManager.play_sfx_3d(
+		"enemies/warrior/warrior_shield_impact.wav", global_position, 0.06, -5.0
+	)
 
 	is_shield_hit = true
 	shield_hit_timer = get_animation_length(shield_hit_animation)
@@ -453,6 +463,7 @@ func start_attack() -> void:
 	can_attack = false
 	attack_damage_applied = false
 	attack_elapsed = 0.0
+	AudioManager.play_sfx_3d("enemies/warrior/warrior_axe_swing.wav", global_position, 0.06, -7.0)
 
 	lower_shield()
 
@@ -553,10 +564,13 @@ func take_damage(amount: float) -> void:
 
 	if guard_active:
 		play_shield_hit()
-	elif damage_received >= flinch_threshold:
-		flinch()
 	else:
-		play_animation(anim_hit)
+		AudioManager.play_sfx_3d("enemies/warrior/warrior_hit.wav", global_position, 0.1, -8.0)
+
+		if damage_received >= flinch_threshold:
+			flinch()
+		else:
+			play_animation(anim_hit)
 
 
 # Damage over time (burn). Ignores the shield and never staggers him,
@@ -658,6 +672,7 @@ func die() -> void:
 		return
 
 	is_dead = true
+	AudioManager.play_sfx_3d("enemies/warrior/warrior_death.wav", global_position, 0.0, -5.0)
 	is_awake = false
 	is_waking = false
 	is_attacking = false

@@ -30,6 +30,7 @@ func setup(new_direction: Vector3, new_damage: float, new_speed: float) -> void:
 	arrow_model.rotation = Vector3(PI / 2.0, 0.0, 0.0)
 
 	has_been_fired = true
+	AudioManager.play_sfx_3d("enemies/rogue/rogue_arrow_flight.wav", global_position, 0.05, -10.0)
 
 	await get_tree().create_timer(lifetime).timeout
 
@@ -55,6 +56,7 @@ func _physics_process(delta: float) -> void:
 
 	if not result.is_empty():
 		global_position = result["position"]
+		AudioManager.play_sfx_3d("enemies/rogue/rogue_arrow_impact.wav", global_position, 0.1, -6.0)
 		queue_free()
 		return
 
@@ -69,4 +71,5 @@ func _on_body_entered(body: Node3D) -> void:
 		if body.has_method("take_damage"):
 			body.take_damage(damage)
 
+		AudioManager.play_sfx_3d("enemies/rogue/rogue_arrow_impact.wav", global_position, 0.1, -6.0)
 		queue_free()

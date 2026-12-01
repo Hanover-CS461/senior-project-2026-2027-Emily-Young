@@ -427,6 +427,7 @@ func start_attack() -> void:
 	is_attacking = true
 	velocity.x = 0.0
 	velocity.z = 0.0
+	AudioManager.play_sfx_3d("enemies/rogue/rogue_bow_draw.wav", global_position, 0.04, -7.0)
 
 	face_player()
 	create_loaded_arrow()
@@ -510,6 +511,9 @@ func shoot_arrow() -> void:
 		arrow.queue_free()
 		return
 
+	AudioManager.play_sfx_3d(
+		"enemies/rogue/rogue_arrow_release.wav", arrow_spawn.global_position, 0.06, -5.0
+	)
 	scene_root.add_child(arrow)
 	arrow.global_position = arrow_spawn.global_position
 	arrow.scale = Vector3.ONE
@@ -597,6 +601,9 @@ func take_damage(amount: float) -> void:
 	health = maxf(health, 0.0)
 	health_changed.emit(health, max_health)
 
+	if health > 0.0:
+		AudioManager.play_sfx_3d("enemies/rogue/rogue_hit.wav", global_position, 0.1, -8.0)
+
 	print("Skeleton Rogue health: ", health, "/", max_health)
 
 	if health <= 0.0:
@@ -676,6 +683,7 @@ func die() -> void:
 		return
 
 	is_dead = true
+	AudioManager.play_sfx_3d("enemies/rogue/rogue_death.wav", global_position, 0.0, -5.0)
 
 	# IMPORTANT: Disable collision immediately on death.
 	disable_death_collision()
