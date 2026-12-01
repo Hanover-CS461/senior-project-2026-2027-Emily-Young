@@ -141,6 +141,7 @@ func enter_gear_mode() -> void:
 		return
 
 	operating = true
+	AudioManager.play_sfx_3d("knight/knight_fire_gear_operate.wav", global_position, 0.04, -6.0)
 
 	# Move and face the Knight toward the gear.
 	knight.global_position = stand_position.global_position
@@ -215,6 +216,7 @@ func align_gear(angle_remaining: float) -> void:
 	fire_gear.rotate_object_local(Vector3(0.0, 0.0, 1.0), angle_remaining)
 
 	gear_aligned = true
+	AudioManager.play_sfx_3d("knight/knight_fire_gear_align.wav", global_position, 0.0, -4.0)
 
 	print("Fire Gear: Correct angle reached.")
 

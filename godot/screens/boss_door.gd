@@ -55,6 +55,7 @@ func _process(delta: float) -> void:
 	if not gate_open and not gate_closing:
 		if all_skeleton_warriors_defeated():
 			gate_open = true
+			AudioManager.play_sfx_3d("world/world_boss_door_open.wav", global_position, 0.0, -4.0)
 			print("ALL SKELETON WARRIORS DEFEATED! OPENING BOSS DOOR!")
 
 	# Animate opening.
@@ -196,6 +197,7 @@ func check_players_in_passage() -> void:
 
 	if player1_passed and player2_passed:
 		gate_closing = true
+		AudioManager.play_sfx_3d("world/world_boss_door_close.wav", global_position, 0.0, -4.0)
 		print("BOTH PLAYERS DETECTED! CLOSING BOSS DOOR!")
 
 

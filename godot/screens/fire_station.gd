@@ -7,6 +7,7 @@ var furnace_flames: Node3D = null
 var furnace_light: Node3D = null
 
 var fire_started: bool = false
+var _furnace_loop: AudioStreamPlayer3D
 
 
 func _ready() -> void:
@@ -33,6 +34,13 @@ func _ready() -> void:
 	else:
 		push_warning("Could not find Furnace_Light.")
 
+	_furnace_loop = AudioManager.create_loop_3d(
+		"world/world_furnace_loop.ogg", self, "FurnaceLoop", 8.0, 30.0
+	)
+
+	if _furnace_loop != null:
+		_furnace_loop.volume_db = -12.0
+
 	if puzzle_controller == null:
 		push_warning("Could not find PuzzleController.")
 	else:
@@ -55,6 +63,10 @@ func ignite_from_spell(spell_name: String) -> void:
 		return
 
 	fire_started = true
+	AudioManager.play_sfx_3d("world/world_furnace_ignite.wav", global_position, 0.0, -5.0)
+
+	if is_instance_valid(_furnace_loop):
+		_furnace_loop.play()
 
 	if furnace_flames != null:
 		furnace_flames.visible = true

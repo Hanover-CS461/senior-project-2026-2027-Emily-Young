@@ -64,6 +64,7 @@ func open_gate() -> void:
 		return
 
 	gate_open = true
+	AudioManager.play_sfx_3d("world/world_metal_gate_open.wav", global_position, 0.0, -5.0)
 
 	print("\n======================================")
 	print("ALL GATE MINIONS DEFEATED!")

@@ -73,6 +73,8 @@ func complete_station(station_name: String) -> void:
 
 	station_states[key] = StationState.COMPLETE
 
+	AudioManager.play_sfx_3d("world/world_station_complete.wav", global_position, 0.0, -6.0)
+
 	print("Station completed: ", key)
 
 	station_state_changed.emit(key, StationState.COMPLETE)
@@ -102,6 +104,7 @@ func complete_seal() -> void:
 		return
 
 	seal_is_complete = true
+	AudioManager.play_sfx("world/world_threefold_seal_complete.wav", 0.0, -5.0)
 	print("The Threefold Seal has been completed!")
 
 	seal_completed.emit()
@@ -121,6 +124,7 @@ func unlock_gate() -> void:
 		return
 
 	gate_is_unlocked = true
+	AudioManager.play_sfx_3d("world/world_ancient_gate_unlock.wav", global_position, 0.0, -4.0)
 	print("The Ancient Gate is unlocked!")
 
 	gate_unlocked.emit()

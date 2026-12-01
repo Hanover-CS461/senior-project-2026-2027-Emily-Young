@@ -273,6 +273,7 @@ func handle_player_interaction(player: Node3D) -> bool:
 		popup(player, "ALREADY CHOSEN", Color(0.7, 0.7, 0.7))
 		return false
 
+	AudioManager.play_sfx_3d("world/world_altar_interact.wav", global_position, 0.0, -5.0)
 	claim(player)
 	return true
 
@@ -331,6 +332,8 @@ func apply_upgrade(player: Node3D) -> void:
 
 		_:
 			push_warning("Unknown upgrade type on " + name)
+
+	AudioManager.play_sfx_3d("world/world_altar_powerup.wav", global_position, 0.0, -4.0)
 
 
 # ============================================================

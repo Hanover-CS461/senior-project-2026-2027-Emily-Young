@@ -235,6 +235,7 @@ func start_water() -> void:
 		return
 
 	water_started = true
+	AudioManager.play_sfx_3d("world/world_ice_water_start.wav", global_position, 0.0, -5.0)
 	set_visual_visible(water_surface, true)
 
 	print("The Knight starts the water flowing!")
@@ -263,6 +264,7 @@ func freeze_channel() -> void:
 
 	channel_frozen = true
 	lever_enabled = true
+	AudioManager.play_sfx_3d("world/world_ice_channel_freeze.wav", global_position, 0.0, -4.0)
 
 	set_visual_visible(water_surface, false)
 	set_visual_visible(ice_surface, true)
@@ -316,6 +318,8 @@ func pull_lever() -> void:
 	if not puzzle_controller.has_method("complete_station"):
 		push_error("PuzzleController is missing complete_station().")
 		return
+
+	AudioManager.play_sfx_3d("world/world_ice_lever.wav", global_position, 0.0, -5.0)
 
 	# Complete the station first so the room receives its signal.
 	puzzle_controller.complete_station("ice")

@@ -345,6 +345,7 @@ func awaken() -> void:
 		return
 
 	state = State.AWAKENED
+	AudioManager.play_sfx_3d("world/world_heal_guardian_awaken.wav", global_position, 0.0, -5.0)
 	_go_to(1.0)
 	_hide_prompt()
 
@@ -402,6 +403,7 @@ func heal_guardian() -> void:
 		return
 
 	state = State.HEALED
+	AudioManager.play_sfx_3d("world/world_heal_guardian_complete.wav", global_position, 0.0, -4.0)
 	_go_to(2.0)
 
 	puzzle_controller.complete_station(station_id)

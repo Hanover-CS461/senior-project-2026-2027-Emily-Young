@@ -22,6 +22,7 @@ func _ready() -> void:
 func _on_body_entered(body: Node3D) -> void:
 	if body.is_in_group("players") or body.is_in_group("player1") or body.is_in_group("player2"):
 		gate_open = true
+		AudioManager.play_sfx_3d("world/world_metal_gate_open.wav", global_position, 0.0, -5.0)
 		print("Player entered! Opening metal gate!")
 
 

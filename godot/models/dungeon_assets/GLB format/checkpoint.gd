@@ -291,6 +291,7 @@ func activate_checkpoint() -> void:
 	game_manager.call("activate_checkpoint", player1, player2, respawn_point)
 
 	activated = true
+	AudioManager.play_sfx("world/world_checkpoint.wav", 0.0, -4.0)
 
 	refresh_visual()
 

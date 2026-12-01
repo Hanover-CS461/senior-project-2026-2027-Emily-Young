@@ -18,6 +18,7 @@ func _process(delta: float) -> void:
 
 		if living_rogues.is_empty():
 			gate_open = true
+			AudioManager.play_sfx_3d("world/world_rogue_exit_open.wav", global_position, 0.0, -5.0)
 
 			print("ALL ROGUES DEFEATED!")
 			print("Opening Rogue Room exit!")
