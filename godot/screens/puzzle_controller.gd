@@ -1,4 +1,5 @@
 extends Node3D
+## Tracks Fire/Ice/Heal station completion, the Threefold Seal, and gate unlocking.
 
 signal station_completed(station_name: String)
 signal station_state_changed(station_name: String, state: int)

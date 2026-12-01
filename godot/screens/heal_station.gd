@@ -3,6 +3,7 @@ extends Area3D
 ##
 ## Stage 1 (Knight): interact nearby to awaken the guardian.
 ## Stage 2 (Mage): cast Heal at the guardian to complete the station.
+## Heal Station: Knight awakening and Mage Heal guardian puzzle.
 
 signal guardian_awakened
 signal guardian_healed

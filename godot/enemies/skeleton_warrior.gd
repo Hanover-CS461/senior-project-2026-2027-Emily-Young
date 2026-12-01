@@ -1,4 +1,5 @@
 extends CharacterBody3D
+## Skeleton Warrior: shielded melee enemy with guard reduction, frozen guard break, burn damage, and death.
 
 signal health_changed(current_health, maximum_health)
 signal died(enemy)

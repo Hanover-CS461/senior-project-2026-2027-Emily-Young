@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cf28wqi7hx16r"]
 
-[ext_resource type="Script" uid="uid://rsd5fqepkjqb" path="res://arrow.gd" id="1_ntfpx"]
+[ext_resource type="Script" uid="uid://rsd5fqepkjqb" path="res://weapons/skeleton_weapons/arrow.gd" id="1_ntfpx"]
 [ext_resource type="PackedScene" uid="uid://c3ud1s8bfpt8g" path="res://weapons/skeleton_weapons/Skeleton_Arrow.gltf" id="2_ndbcs"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_7anak"]

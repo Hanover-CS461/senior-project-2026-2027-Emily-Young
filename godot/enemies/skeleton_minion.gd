@@ -1,4 +1,5 @@
 extends CharacterBody3D
+## Skeleton Minion: melee enemy with awakening, chase/attack, gate counting, and death.
 
 signal health_changed(current_health, maximum_health)
 signal died(enemy)

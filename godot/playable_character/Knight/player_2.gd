@@ -1,4 +1,5 @@
 extends CharacterBody3D
+## Knight player controller: movement, camera, combat, shield/dodge, interactions, health, death, and revive.
 
 const WALK_SPEED: float = 2.0
 const RUN_SPEED: float = 4.0
@@ -503,44 +504,85 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
-	if is_hit:
-		if (
+	_update_hit_state()
+
+	if _handle_special_modes(delta, interaction_pressed):
+		return
+
+	if _update_dodge_state(delta):
+		return
+
+	if attack_timer > 0.0:
+		attack_timer -= delta
+
+	var shield_held: bool = _update_shield_state()
+
+	if _update_attack(shield_held):
+		return
+
+	_update_look(delta)
+
+	if not is_on_floor():
+		velocity += get_gravity() * delta
+
+	var direction: Vector3 = _get_movement_direction()
+
+	_update_jump()
+	_update_movement(direction)
+	move_and_slide()
+	_update_landing(direction)
+
+
+func _update_hit_state() -> void:
+	if (
+		is_hit
+		and (
 			animation_player.current_animation != HIT_ANIMATION
 			or (
 				animation_player.current_animation_position
 				>= animation_player.current_animation_length - 0.05
 			)
-		):
-			is_hit = false
-			current_animation = ""
+		)
+	):
+		is_hit = false
+		current_animation = ""
 
+
+func _handle_special_modes(delta: float, interaction_pressed: bool) -> bool:
 	if is_operating_fire_gear:
-		hold_player_in_place(delta)
-
-		if (
-			animation_player.has_animation(FIRE_GEAR_ANIMATION)
-			and animation_player.current_animation != FIRE_GEAR_ANIMATION
-		):
-			animation_player.play(FIRE_GEAR_ANIMATION)
-			current_animation = FIRE_GEAR_ANIMATION
-
-		return
+		_hold_in_fire_gear(delta)
+		return true
 
 	if is_pulling_lever:
 		update_lever_pull(delta)
-		return
+		return true
 
 	if interaction_pressed:
 		handle_interaction()
 
 		if is_operating_fire_gear:
-			hold_player_in_place(delta)
-			return
+			_hold_in_fire_gear(delta)
+			return true
 
 		if is_pulling_lever:
 			update_lever_pull(delta)
-			return
+			return true
 
+	return false
+
+
+func _hold_in_fire_gear(delta: float) -> void:
+	hold_player_in_place(delta)
+
+	if (
+		animation_player.has_animation(FIRE_GEAR_ANIMATION)
+		and animation_player.current_animation != FIRE_GEAR_ANIMATION
+	):
+		animation_player.play(FIRE_GEAR_ANIMATION)
+		current_animation = FIRE_GEAR_ANIMATION
+
+
+func _update_dodge_state(delta: float) -> bool:
 	if dodge_cooldown_timer > 0.0:
 		dodge_cooldown_timer -= delta
 
@@ -556,7 +598,7 @@ func _physics_process(delta: float) -> void:
 			velocity.x = 0.0
 			velocity.z = 0.0
 
-		return
+		return true
 
 	if dodge_recovery_timer > 0.0:
 		dodge_recovery_timer -= delta
@@ -566,7 +608,7 @@ func _physics_process(delta: float) -> void:
 		if dodge_recovery_timer <= 0.0:
 			dodge_recovery_timer = 0.0
 
-		return
+		return true
 
 	if (
 		dodge_cooldown_timer <= 0.0
@@ -578,11 +620,12 @@ func _physics_process(delta: float) -> void:
 		and is_dodge_requested()
 	):
 		start_dodge()
-		return
+		return true
 
-	if attack_timer > 0.0:
-		attack_timer -= delta
+	return false
 
+
+func _update_shield_state() -> bool:
 	var shield_held: bool = is_shield_held()
 
 	if shield_held and not is_attacking and not is_jumping and not is_landing and not is_hit:
@@ -635,6 +678,10 @@ func _physics_process(delta: float) -> void:
 				is_shielding = false
 				shield_starting = false
 
+	return shield_held
+
+
+func _update_attack(shield_held: bool) -> bool:
 	var controller_attack: bool = false
 
 	if is_instance_valid(arduino_knight):
@@ -651,14 +698,14 @@ func _physics_process(delta: float) -> void:
 			arduino_knight.attack_pressed = false
 
 		attack()
-		return
+		return true
 
 	if is_attacking:
 		var attack_length: float = animation_player.current_animation_length
 		var attack_position: float = animation_player.current_animation_position
 
 		if attack_position < attack_length:
-			return
+			return true
 
 		var enemies: Array[Node] = get_tree().get_nodes_in_group("enemies")
 		var hit_enemy: bool = false
@@ -666,6 +713,7 @@ func _physics_process(delta: float) -> void:
 		for enemy: Node in enemies:
 			if not is_instance_valid(enemy):
 				continue
+
 			if not enemy is Node3D:
 				continue
 
@@ -673,7 +721,6 @@ func _physics_process(delta: float) -> void:
 			var distance: float = global_position.distance_to(enemy_node.global_position)
 
 			if distance <= attack_range and enemy.has_method("take_damage"):
-				# Burning enemies take +25%, frozen enemies +50% (shatter).
 				var combo: float = StatusEffects.get_damage_multiplier(enemy)
 				enemy.call("take_damage", float(attack_damage) * combo)
 				print("Knight hits enemy! (x", combo, ")")
@@ -693,20 +740,21 @@ func _physics_process(delta: float) -> void:
 		else:
 			play_animation(IDLE_ANIMATION)
 
-		return
+		return true
 
+	return false
+
+
+func _update_look(delta: float) -> void:
 	var look: Vector2 = get_combined_look()
 
 	if look.length() > 0.0:
 		rotate_y(-look.x * CAMERA_SENSITIVITY * delta)
-
 		camera_pivot.rotate_x(look.y * VERTICAL_CAMERA_SENSITIVITY * delta)
-
 		camera_pivot.rotation.x = clampf(camera_pivot.rotation.x, -0.4, 0.4)
 
-	if not is_on_floor():
-		velocity += get_gravity() * delta
 
+func _get_movement_direction() -> Vector3:
 	var joystick: Vector2 = get_combined_movement()
 	var direction: Vector3 = Vector3.ZERO
 
@@ -718,6 +766,10 @@ func _physics_process(delta: float) -> void:
 		direction.y = 0.0
 		direction = direction.normalized()
 
+	return direction
+
+
+func _update_jump() -> void:
 	var jump_requested: bool = Input.is_action_just_pressed("p2_jump")
 
 	if is_instance_valid(arduino_knight):
@@ -729,6 +781,10 @@ func _physics_process(delta: float) -> void:
 		velocity.y = JUMP_VELOCITY
 		is_jumping = true
 		play_animation("Rig_Medium_MovementBasic/Jump_Start")
+
+
+func _update_movement(direction: Vector3) -> void:
+	var joystick: Vector2 = get_combined_movement()
 
 	if direction.length() > 0.0:
 		var sprinting: bool = is_sprinting()
@@ -758,8 +814,8 @@ func _physics_process(delta: float) -> void:
 		if not is_jumping and not is_landing and not is_shielding and not is_hit:
 			play_animation(IDLE_ANIMATION)
 
-	move_and_slide()
 
+func _update_landing(direction: Vector3) -> void:
 	if is_jumping and is_on_floor():
 		is_jumping = false
 		is_landing = true

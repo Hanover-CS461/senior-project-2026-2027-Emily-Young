@@ -54,8 +54,11 @@ The `docs/` folder is a Jekyll site deployed to GitHub Pages.
 │   ├── title_screen/         Main menu and options
 │   ├── playable_character/   Mage and Knight controllers, abilities, and scenes
 │   ├── enemies/              Skeleton enemies, boss, and victory screen
-│   ├── screens/              The Sealed Sanctum and puzzle interactions
+│   ├── screens/              The Sealed Sanctum, puzzles, gates, and altar
+│   ├── effects/              Status effects and healing zone
 │   ├── input/                Shared PlayerInput layer
+│   ├── lobby/                Lobby NPC interaction
+│   ├── ui/                   HUD, Quest Master UI, and portrait
 │   ├── tests/                Headless unit and scene tests
 │   ├── addons/gdserial/      Serial-port GDExtension used to read the Arduinos
 │   └── models/               Dungeon and environment assets

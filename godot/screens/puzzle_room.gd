@@ -1,4 +1,5 @@
 extends Node3D
+## Ancient Seal room: listens to puzzle signals and animates seal gears/gates.
 
 @export var puzzle_controller_path: NodePath
 

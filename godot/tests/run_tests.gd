@@ -10,6 +10,7 @@ func _initialize() -> void:
 	_test_dungeon_progress()
 	_test_status_effects()
 	_test_mage_upgrades()
+	await _test_victory_progress()
 	_test_puzzle_controller()
 	_test_scene_loading()
 
@@ -129,7 +130,7 @@ func _test_dungeon_progress() -> void:
 
 
 func _test_status_effects() -> void:
-	var status_script := load("res://StatusEffects.gd")
+	var status_script := load("res://effects/status_effects.gd")
 
 	_check(status_script != null, "StatusEffects.gd loads")
 
@@ -204,8 +205,58 @@ func _test_mage_upgrades() -> void:
 	mage.free()
 
 
+func _test_victory_progress() -> void:
+	var progress = get_root().get_node_or_null("DungeonProgress")
+
+	_check(progress != null, "the DungeonProgress autoload is available")
+
+	if progress == null:
+		return
+
+	var backup: Dictionary = (progress.get("_clears") as Dictionary).duplicate(true)
+
+	progress.call("begin_run", "sealed_sanctum", 0)
+
+	var before := int(progress.call("clears", "sealed_sanctum", 0))
+
+	var victory_script := load("res://enemies/victory_screen.gd")
+	var victory = victory_script.new()
+
+	_check(victory != null, "the victory screen script instantiates")
+
+	if victory == null:
+		return
+
+	get_root().add_child(victory)
+	await _wait_frames(2)
+	victory.call("_record_progress")
+
+	var after := int(progress.call("clears", "sealed_sanctum", 0))
+
+	_check_equal(after, before + 1, "the victory screen records a dungeon clear")
+
+	var last_clear: Dictionary = victory.get("_last_clear")
+
+	_check(not last_clear.is_empty(), "the victory screen keeps the clear result")
+	_check_equal(
+		String(last_clear.get("dungeon", "")),
+		"sealed_sanctum",
+		"the clear result has the dungeon id"
+	)
+	_check_equal(
+		bool(last_clear.get("first_clear", false)),
+		before == 0,
+		"the first-clear flag matches the previous clear count"
+	)
+
+	progress.set("_clears", backup)
+	progress.set("_run", {})
+	progress.call("save_progress")
+	victory.free()
+
+
 func _test_puzzle_controller() -> void:
-	var controller_script := load("res://PuzzleController.gd")
+	var controller_script := load("res://screens/puzzle_controller.gd")
 
 	_check(controller_script != null, "PuzzleController.gd loads")
 
@@ -274,6 +325,25 @@ func _test_main_scene() -> void:
 	_check(mage != null, "main scene creates the Mage")
 	_check(knight != null, "main scene creates the Knight")
 
+	if mage != null and knight != null:
+		var mage_start: Vector3 = mage.global_position
+		var knight_start: Vector3 = knight.global_position
+
+		Input.action_press("move_forward")
+		Input.action_press("p2_forward")
+		await _wait_frames(20)
+		Input.action_release("move_forward")
+		Input.action_release("p2_forward")
+
+		_check(
+			mage.global_position.distance_to(mage_start) > 0.01,
+			"the Mage responds to movement input"
+		)
+		_check(
+			knight.global_position.distance_to(knight_start) > 0.01,
+			"the Knight responds to movement input"
+		)
+
 	if mage != null:
 		_check_equal(
 			int(mage.get("health")), int(mage.get("max_health")), "Mage starts at full health"
@@ -310,7 +380,7 @@ func _test_main_scene() -> void:
 			"Knight revives at full health"
 		)
 
-	var keeper = _find_by_script(main, "DungeonKeeper.gd")
+	var keeper = _find_by_script(main, "dungeon_keeper.gd")
 
 	_check(keeper != null, "the Dungeon Keeper script is attached")
 
@@ -431,7 +501,7 @@ func _test_sanctum_puzzles() -> void:
 	if sanctum == null:
 		return
 
-	var controller = _find_by_script(sanctum, "PuzzleController.gd")
+	var controller = _find_by_script(sanctum, "puzzle_controller.gd")
 	var ice = _find_by_script(sanctum, "ice_shrine.gd")
 	var heal = _find_by_script(sanctum, "heal_station.gd")
 	var fire = _find_by_script(sanctum, "fire_station.gd")
@@ -495,7 +565,7 @@ func _test_projectile_effects() -> void:
 	current_scene = arena
 	await _wait_frames(2)
 
-	var status_script := load("res://StatusEffects.gd")
+	var status_script := load("res://effects/status_effects.gd")
 	var projectile_scene := (
 		load("res://playable_character/Mage/magic_projectile.tscn") as PackedScene
 	)
@@ -550,7 +620,7 @@ func _test_projectile_effects() -> void:
 	await _wait_frames(2)
 
 	_check(
-		_find_by_script(arena, "HealZone.gd") != null,
+		_find_by_script(arena, "heal_zone.gd") != null,
 		"the Heal spell creates a healing zone",
 	)
 

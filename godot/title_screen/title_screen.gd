@@ -1,4 +1,5 @@
 extends Control
+## Main menu and settings screen.
 
 signal play_requested
 

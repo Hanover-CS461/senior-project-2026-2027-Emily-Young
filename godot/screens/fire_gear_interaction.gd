@@ -1,4 +1,5 @@
 extends Area3D
+## Fire Gear interaction: Knight alignment minigame that completes the fire station.
 
 @export var gear_name: String = "Fire_Gear"
 @export var gear_rotation_speed: float = 1.5

@@ -1,4 +1,5 @@
 extends Area3D
+## Ice Shrine: water inlet, Ice spell, and lever puzzle.
 
 var puzzle_controller: Node = null
 

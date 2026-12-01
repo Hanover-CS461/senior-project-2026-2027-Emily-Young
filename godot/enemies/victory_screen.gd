@@ -52,6 +52,7 @@ var _defeat_pending := false
 
 var _fight_start_ms := 0
 var _resurrections := 0
+var _last_clear: Dictionary = {}
 
 var _menu_nav_cooldown: float = 0.0
 
@@ -184,12 +185,29 @@ func _on_boss_defeated() -> void:
 
 	_defeat_pending = true
 
+	_record_progress()
+
 	await get_tree().create_timer(maxf(0.0, delay_after_defeat), true).timeout
 
 	if not is_inside_tree():
 		return
 
 	show_screen()
+
+
+func _record_progress() -> void:
+	if not _last_clear.is_empty():
+		return
+
+	var progress := get_node_or_null("/root/DungeonProgress")
+
+	if progress == null:
+		return
+
+	var result: Dictionary = progress.call("record_clear")
+
+	if not result.is_empty():
+		_last_clear = result
 
 
 # ============================================================
@@ -214,6 +232,24 @@ func show_screen(extra_text: String = "") -> void:
 		lines.append("Boss fight time   %d:%02d" % [elapsed_minutes, elapsed_seconds % 60])
 
 		lines.append("Resurrections endured   %d" % _resurrections)
+
+	if not _last_clear.is_empty():
+		var progress := get_node_or_null("/root/DungeonProgress")
+		var clear_seconds := float(_last_clear.get("time", 0.0))
+		var clear_time := "%d:%02d" % [int(clear_seconds) / 60, int(clear_seconds) % 60]
+
+		if progress != null and progress.has_method("format_time"):
+			clear_time = str(progress.call("format_time", clear_seconds))
+
+		lines.append("Dungeon clear recorded   %s" % clear_time)
+
+		if bool(_last_clear.get("first_clear", false)):
+			lines.append("First clear recorded")
+
+		var unlocked := String(_last_clear.get("unlocked", ""))
+
+		if not unlocked.is_empty():
+			lines.append("Unlocked   " + unlocked)
 
 	if not extra_text.is_empty():
 		lines.append(extra_text)

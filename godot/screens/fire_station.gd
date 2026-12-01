@@ -1,4 +1,5 @@
 extends Area3D
+## Fire Station: furnace ignition state.
 
 var puzzle_controller: Node = null
 

@@ -1,4 +1,5 @@
 extends CanvasLayer
+## Pause menu: resume, settings, controls, and return to title.
 
 signal pause_opened
 signal pause_closed

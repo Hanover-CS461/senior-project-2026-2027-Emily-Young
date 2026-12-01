@@ -1,5 +1,6 @@
 extends Node3D
-## OSSUARCH VEYL - the Hollow Magister
+## Ossuarch Veyl, the Hollow Magister: final boss AI, ward and phase combat,
+## summons, downed/phylactery flow, resurrections, and room presentation.
 
 const BossBarScript := preload("res://enemies/boss_bar.gd")
 const PhylacteryScript := preload("res://enemies/soul_phylactery.gd")

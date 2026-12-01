@@ -1,4 +1,5 @@
 extends CharacterBody3D
+## Skeleton Rogue: ranged enemy with loaded/fired arrows, burst attacks, flinch, and death.
 
 signal health_changed(current_health, maximum_health)
 signal died(enemy)

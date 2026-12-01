@@ -1,4 +1,5 @@
 extends CharacterBody3D
+## Mage player controller: movement, camera, spell selection, health, death, and revive.
 
 const WALK_SPEED: float = 2.0
 const RUN_SPEED: float = 4.0
@@ -182,52 +183,67 @@ func _physics_process(delta: float) -> void:
 	if get_tree().paused:
 		return
 
-	# Gravity.
-	if not is_on_floor():
-		velocity += get_gravity() * delta
+	_update_gravity(delta)
 
-	# Dead players cannot move or control their character.
 	if is_dead:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		move_and_slide()
 		return
 
-	# Hit animation state.
-	if is_hit:
-		if animation_player.current_animation_position >= animation_player.current_animation_length:
-			is_hit = false
+	_update_hit_state()
+	_update_arduino_camera(delta)
 
-	# ARDUINO CAMERA
+	var direction: Vector3 = _get_movement_direction()
+
+	_update_jump()
+
+	var should_run: bool = _should_run()
+
+	_update_movement(direction, should_run)
+	move_and_slide()
+	_update_landing(direction, should_run)
+
+
+func _update_gravity(delta: float) -> void:
+	if not is_on_floor():
+		velocity += get_gravity() * delta
+
+
+func _update_hit_state() -> void:
+	if (
+		is_hit
+		and animation_player.current_animation_position >= animation_player.current_animation_length
+	):
+		is_hit = false
+
+
+func _update_arduino_camera(delta: float) -> void:
+	if not is_instance_valid(arduino):
+		return
+
+	var camera_x: float = float(arduino.camera_x)
+	var camera_y: float = float(arduino.camera_y)
+
+	if absf(camera_x) < camera_dead_zone:
+		camera_x = 0.0
+
+	if absf(camera_y) < camera_dead_zone:
+		camera_y = 0.0
+
+	rotate_y(-camera_x * joystick_camera_sensitivity * delta)
+	camera_pivot.rotate_x(camera_y * joystick_camera_sensitivity * delta)
+	camera_pivot.rotation.x = clampf(
+		camera_pivot.rotation.x, -look_up_down_limit, look_up_down_limit
+	)
+
+
+func _get_local_movement_input() -> Vector3:
+	var direction := Vector3.ZERO
+
 	if is_instance_valid(arduino):
-		var camera_x: float = float(arduino.camera_x)
-		var camera_y: float = float(arduino.camera_y)
-
-		if absf(camera_x) < camera_dead_zone:
-			camera_x = 0.0
-
-		if absf(camera_y) < camera_dead_zone:
-			camera_y = 0.0
-
-		rotate_y(-camera_x * joystick_camera_sensitivity * delta)
-
-		camera_pivot.rotate_x(camera_y * joystick_camera_sensitivity * delta)
-
-		camera_pivot.rotation.x = clampf(
-			camera_pivot.rotation.x, -look_up_down_limit, look_up_down_limit
-		)
-
-	# MOVEMENT: KEYBOARD + ARDUINO
-	var direction: Vector3 = Vector3.ZERO
-	var joystick_x: float = 0.0
-	var joystick_y: float = 0.0
-
-	if is_instance_valid(arduino):
-		joystick_x = float(arduino.joystick_x)
-		joystick_y = float(arduino.joystick_y)
-
-	direction.x = -joystick_x
-	direction.z = -joystick_y
+		direction.x = -float(arduino.joystick_x)
+		direction.z = -float(arduino.joystick_y)
 
 	if Input.is_action_pressed("move_forward"):
 		direction.z += 1.0
@@ -241,7 +257,11 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_pressed("move_right"):
 		direction.x -= 1.0
 
-	var local_direction: Vector3 = direction
+	return direction
+
+
+func _get_movement_direction() -> Vector3:
+	var direction: Vector3 = _get_local_movement_input()
 
 	if direction.length() > 1.0:
 		direction = direction.normalized()
@@ -251,7 +271,10 @@ func _physics_process(delta: float) -> void:
 		direction.y = 0.0
 		direction = direction.normalized()
 
-	# JUMP: KEYBOARD + ARDUINO
+	return direction
+
+
+func _update_jump() -> void:
 	var jump_requested: bool = Input.is_action_just_pressed("jump")
 
 	if is_instance_valid(arduino) and arduino.jump_pressed:
@@ -264,13 +287,19 @@ func _physics_process(delta: float) -> void:
 		is_jumping = true
 		play_animation("Rig_Medium_MovementBasic/Jump_Start")
 
-	# SPRINT: KEYBOARD + ARDUINO
+
+func _should_run() -> bool:
 	var should_run: bool = Input.is_action_pressed("run")
 
 	if is_instance_valid(arduino) and arduino.sprint_pressed:
 		should_run = true
 
-	# MOVEMENT SPEED + ANIMATIONS
+	return should_run
+
+
+func _update_movement(direction: Vector3, should_run: bool) -> void:
+	var local_direction: Vector3 = _get_local_movement_input()
+
 	if direction.length() > 0.0:
 		is_casting_spell = false
 
@@ -299,9 +328,8 @@ func _physics_process(delta: float) -> void:
 			if not is_casting_spell:
 				play_animation("Rig_Medium_General/Idle_A")
 
-	move_and_slide()
 
-	# LANDING
+func _update_landing(direction: Vector3, should_run: bool) -> void:
 	if is_jumping and is_on_floor():
 		is_jumping = false
 		is_landing = true
@@ -316,6 +344,8 @@ func _physics_process(delta: float) -> void:
 			return
 
 		is_landing = false
+
+		var local_direction: Vector3 = _get_local_movement_input()
 
 		if direction.length() > 0.0:
 			if should_run:
