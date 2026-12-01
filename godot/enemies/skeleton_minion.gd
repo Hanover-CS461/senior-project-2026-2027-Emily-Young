@@ -97,13 +97,9 @@ func _ready() -> void:
 
 	visual_offset = global_transform.affine_inverse() * visual_model.global_transform
 
-	# Naturally placed Minions start hidden and full size.
 	visual_model.visible = false
 
-	# --------------------------------------------------------
-	# FIND FIGHT AREA IN PARENT HIERARCHY
-	# --------------------------------------------------------
-
+	# Find FightArea in the parent hierarchy.
 	fight_area = null
 
 	var search_node: Node = self
@@ -118,22 +114,12 @@ func _ready() -> void:
 
 	if fight_area != null:
 		print("MINION FOUND FIGHT AREA: ", fight_area.get_path())
-		print("FightArea monitoring: ", fight_area.monitoring)
-		print("FightArea monitorable: ", fight_area.monitorable)
-		print("FightArea collision layer: ", fight_area.collision_layer)
-		print("FightArea collision mask: ", fight_area.collision_mask)
 
 		if not fight_area.body_entered.is_connected(_on_fight_area_body_entered):
 			fight_area.body_entered.connect(_on_fight_area_body_entered)
 			print("MINION CONNECTED TO FIGHT AREA!")
-		else:
-			print("FightArea signal was already connected.")
-
 	else:
 		print("ERROR: MINION COULD NOT FIND FIGHT AREA!")
-		print("Minion path: ", get_path())
-
-	# --------------------------------------------------------
 
 	skeleton_meshes.clear()
 	find_meshes(visual_model)
@@ -206,6 +192,36 @@ func play_animation(animation_name: String) -> void:
 
 
 # ============================================================
+# COLLISION MANAGEMENT
+# ============================================================
+
+func disable_death_collision() -> void:
+	# Immediately remove the physics body from collisions.
+	collision_layer = 0
+	collision_mask = 0
+
+	# Disable all collision shapes, including nested ones.
+	_disable_collision_shapes(self)
+
+	# Disable all detection areas in this enemy hierarchy.
+	for area in find_children("*", "Area3D", true, false):
+		area.set_deferred("monitoring", false)
+		area.set_deferred("monitorable", false)
+
+	print("MINION DEATH COLLISION DISABLED: ", get_path())
+
+
+func _disable_collision_shapes(node: Node) -> void:
+	for child in node.get_children():
+		if child is CollisionShape3D:
+			child.set_deferred("disabled", true)
+		elif child is CollisionPolygon3D:
+			child.set_deferred("disabled", true)
+
+		_disable_collision_shapes(child)
+
+
+# ============================================================
 # MAIN LOOP
 # ============================================================
 
@@ -217,13 +233,11 @@ func _physics_process(delta: float) -> void:
 	if animation_player == null:
 		return
 
-	# GRAVITY
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	else:
 		velocity.y = 0.0
 
-	# Refresh player references.
 	if not is_instance_valid(player1):
 		player1 = get_tree().get_first_node_in_group("player1")
 
@@ -234,14 +248,12 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
-	# Wait until activated.
 	if not fight_started and not is_awakening:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		move_and_slide()
 		return
 
-	# Awakening animation.
 	if is_awakening:
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -258,7 +270,6 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
-	# Hit reaction.
 	if is_hit:
 		var hit_length = animation_player.current_animation_length
 		var hit_position = animation_player.current_animation_position
@@ -285,7 +296,6 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
-	# Attack windup and damage.
 	if is_attacking:
 		if is_player_dead(target_player):
 			is_attacking = false
@@ -303,9 +313,9 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 
 		if attack_timer_active <= 0.0:
-			var distance = global_position.distance_to(target_player.global_position)
+			var attack_distance = global_position.distance_to(target_player.global_position)
 
-			if distance <= attack_range and not is_player_dead(target_player):
+			if attack_distance <= attack_range and not is_player_dead(target_player):
 				if target_player.has_method("take_damage"):
 					target_player.take_damage(attack_damage)
 
@@ -319,13 +329,12 @@ func _physics_process(delta: float) -> void:
 
 		return
 
-	# Chase target.
 	var target_position = target_player.global_position
 	target_position.y = global_position.y
 
-	var distance = global_position.distance_to(target_position)
+	var chase_distance = global_position.distance_to(target_position)
 
-	if distance > stop_distance:
+	if chase_distance > stop_distance:
 		var direction = global_position.direction_to(target_position)
 		direction.y = 0.0
 		direction = direction.normalized()
@@ -467,8 +476,9 @@ func die() -> void:
 
 	print("Skeleton Minion died!")
 
-	# Remove this minion and any grouped parent wrappers
-	# from the gate's enemy count.
+	# Disable collision immediately, before the death animation.
+	disable_death_collision()
+
 	remove_from_gate_group_hierarchy()
 
 	is_dying = true
@@ -481,9 +491,6 @@ func die() -> void:
 
 	velocity = Vector3.ZERO
 	death_timer = 0.0
-
-	if is_instance_valid(fight_area):
-		fight_area.set_deferred("monitoring", false)
 
 	play_animation("Rig_Medium_Special/Skeletons_Death")
 
@@ -575,7 +582,7 @@ func start_awakening(apply_small_scale: bool) -> void:
 		return
 
 	if animation_player == null or visual_model == null:
-		push_error("Skeleton Minion cannot activate: visual model or AnimationPlayer is missing.")
+		push_error("Minion cannot activate: visual model or AnimationPlayer is missing.")
 		return
 
 	if apply_small_scale:
@@ -611,13 +618,11 @@ func start_awakening(apply_small_scale: bool) -> void:
 	play_animation(chosen_animation)
 
 
-# Mage summons: smaller minions that do not count toward dungeon gates.
 func activate() -> void:
 	remove_from_gate_group_hierarchy()
 	start_awakening(true)
 
 
-# Naturally placed enemies: normal size and count toward dungeon gates.
 func wake_up() -> void:
 	start_awakening(false)
 

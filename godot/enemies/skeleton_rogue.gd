@@ -644,6 +644,37 @@ func flinch() -> void:
 
 
 # ============================================================
+# DEATH COLLISION
+# ============================================================
+
+func disable_death_collision() -> void:
+	# Remove the CharacterBody3D from all physics collisions.
+	collision_layer = 0
+	collision_mask = 0
+
+	# Disable every collision shape, including nested shapes.
+	_disable_collision_shapes(self)
+
+	# Disable all detection areas in this Rogue's hierarchy.
+	for area in find_children("*", "Area3D", true, false):
+		area.set_deferred("monitoring", false)
+		area.set_deferred("monitorable", false)
+
+	print("ROGUE DEATH COLLISION DISABLED: ", get_path())
+
+
+func _disable_collision_shapes(node: Node) -> void:
+	for child in node.get_children():
+		if child is CollisionShape3D:
+			child.set_deferred("disabled", true)
+
+		elif child is CollisionPolygon3D:
+			child.set_deferred("disabled", true)
+
+		_disable_collision_shapes(child)
+
+
+# ============================================================
 # DEATH
 # ============================================================
 
@@ -652,6 +683,10 @@ func die() -> void:
 		return
 
 	is_dead = true
+
+	# IMPORTANT: Disable collision immediately on death.
+	disable_death_collision()
+
 	is_attacking = false
 	is_flinching = false
 	is_waking = false
@@ -664,9 +699,6 @@ func die() -> void:
 		"Skeleton Rogue defeated! Remaining rogues: ",
 		get_tree().get_nodes_in_group("rogue_room").size()
 	)
-
-	if is_instance_valid(fight_area):
-		fight_area.set_deferred("monitoring", false)
 
 	died.emit(self)
 

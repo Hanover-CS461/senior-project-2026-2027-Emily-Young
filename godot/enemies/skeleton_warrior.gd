@@ -626,6 +626,37 @@ func get_animation_length(animation_name: String) -> float:
 
 
 # ==================================================
+# DEATH COLLISION
+# ==================================================
+
+func disable_death_collision() -> void:
+	# Remove the CharacterBody3D from all physics collisions.
+	collision_layer = 0
+	collision_mask = 0
+
+	# Disable all collision shapes, including nested shapes.
+	_disable_collision_shapes(self)
+
+	# Disable every detection area in the Warrior hierarchy.
+	for area in find_children("*", "Area3D", true, false):
+		area.set_deferred("monitoring", false)
+		area.set_deferred("monitorable", false)
+
+	print("WARRIOR DEATH COLLISION DISABLED: ", get_path())
+
+
+func _disable_collision_shapes(node: Node) -> void:
+	for child in node.get_children():
+		if child is CollisionShape3D:
+			child.set_deferred("disabled", true)
+
+		elif child is CollisionPolygon3D:
+			child.set_deferred("disabled", true)
+
+		_disable_collision_shapes(child)
+
+
+# ==================================================
 # DEATH
 # ==================================================
 
@@ -639,14 +670,10 @@ func die() -> void:
 	is_attacking = false
 	is_guarding = false
 
+	# IMPORTANT: Disable collision immediately when the Warrior dies.
+	disable_death_collision()
+
 	velocity = Vector3.ZERO
-
-	if is_instance_valid(fight_area):
-		fight_area.set_deferred("monitoring", false)
-
-	for child in get_children():
-		if child is CollisionShape3D:
-			child.set_deferred("disabled", true)
 
 	died.emit(self)
 
