@@ -26,6 +26,14 @@ const SHIELD_HOLD_ANIMATION: String = "Rig_Medium_CombatMelee/Melee_Blocking"
 const SHIELD_ATTACK_ANIMATION: String = "Rig_Medium_CombatMelee/Melee_Block_Attack"
 const SHIELD_HIT_ANIMATION: String = "Rig_Medium_CombatMelee/Melee_Block_Hit"
 
+const SHIELD_BASH_DAMAGE: float = 12.0
+const SHIELD_BASH_RANGE: float = 2.4
+const SHIELD_BASH_ARC_DEGREES: float = 360.0
+const PARRY_WINDOW: float = 0.5
+const PARRY_RANGE: float = 2.4
+const PARRY_ARC_DEGREES: float = 360.0
+const PARRY_COUNTER_DAMAGE: float = 1.0
+
 const NORMAL_ATTACK_ANIMATION: String = "Rig_Medium_CombatMelee/Melee_Unarmed_Attack_Punch_A"
 const HIT_ANIMATION: String = "Rig_Medium_General/Hit_A"
 const IDLE_ANIMATION: String = "Rig_Medium_General/Idle_A"
@@ -51,11 +59,13 @@ var attack_damage: int = 35
 var attack_cooldown: float = 1.0
 var attack_timer: float = 0.0
 var is_attacking: bool = false
+var is_shield_bash: bool = false
 var attack_range: float = 1.8
 
 var is_shielding: bool = false
 var shield_starting: bool = false
 var is_blocking_hit: bool = false
+var parry_timer: float = 0.0
 
 var is_dodging: bool = false
 var dodge_timer: float = 0.0
@@ -380,9 +390,11 @@ func start_lever_pull() -> void:
 	is_jumping = false
 	is_landing = false
 	is_attacking = false
+	is_shield_bash = false
 	is_shielding = false
 	shield_starting = false
 	is_blocking_hit = false
+	parry_timer = 0.0
 	is_hit = false
 	is_dodging = false
 	dodge_timer = 0.0
@@ -516,6 +528,9 @@ func _physics_process(delta: float) -> void:
 
 	_update_hit_state()
 
+	if parry_timer > 0.0:
+		parry_timer = maxf(parry_timer - delta, 0.0)
+
 	if _handle_special_modes(delta, interaction_pressed):
 		return
 
@@ -644,6 +659,7 @@ func _update_shield_state() -> bool:
 			is_shielding = true
 			shield_starting = true
 			is_blocking_hit = false
+			parry_timer = PARRY_WINDOW
 			AudioManager.play_sfx_3d("knight/knight_shield_raise.wav", global_position, 0.04, -7.0)
 
 			if is_instance_valid(_shield_loop):
@@ -676,6 +692,7 @@ func _update_shield_state() -> bool:
 			is_shielding = false
 			shield_starting = false
 			is_blocking_hit = false
+			parry_timer = 0.0
 
 			if is_instance_valid(_shield_loop):
 				_shield_loop.stop()
@@ -706,12 +723,13 @@ func _update_attack(shield_held: bool) -> bool:
 	if is_instance_valid(arduino_knight):
 		controller_attack = arduino_knight.attack_pressed
 
+	var shield_bash_held: bool = is_shielding and Input.is_action_pressed("p2_attack")
+
 	if (
-		(Input.is_action_just_pressed("p2_attack") or controller_attack)
+		(Input.is_action_just_pressed("p2_attack") or controller_attack or shield_bash_held)
 		and attack_timer <= 0.0
 		and not is_attacking
 		and not is_hit
-		and not is_blocking_hit
 	):
 		if is_instance_valid(arduino_knight):
 			arduino_knight.attack_pressed = false
@@ -726,25 +744,29 @@ func _update_attack(shield_held: bool) -> bool:
 		if attack_position < attack_length:
 			return true
 
-		var enemies: Array[Node] = get_tree().get_nodes_in_group("enemies")
 		var hit_enemy: bool = false
 
-		for enemy: Node in enemies:
-			if not is_instance_valid(enemy):
-				continue
+		if is_shield_bash:
+			hit_enemy = _perform_shield_bash()
+		else:
+			var enemies: Array[Node] = get_tree().get_nodes_in_group("enemies")
 
-			if not enemy is Node3D:
-				continue
+			for enemy: Node in enemies:
+				if not is_instance_valid(enemy):
+					continue
 
-			var enemy_node: Node3D = enemy as Node3D
-			var distance: float = global_position.distance_to(enemy_node.global_position)
+				if not enemy is Node3D:
+					continue
 
-			if distance <= attack_range and enemy.has_method("take_damage"):
-				var combo: float = StatusEffects.get_damage_multiplier(enemy)
-				enemy.call("take_damage", float(attack_damage) * combo)
-				print("Knight hits enemy! (x", combo, ")")
-				hit_enemy = true
-				break
+				var enemy_node: Node3D = enemy as Node3D
+				var distance: float = global_position.distance_to(enemy_node.global_position)
+
+				if distance <= attack_range and enemy.has_method("take_damage"):
+					var combo: float = StatusEffects.get_damage_multiplier(enemy)
+					enemy.call("take_damage", float(attack_damage) * combo)
+					print("Knight hits enemy! (x", combo, ")")
+					hit_enemy = true
+					break
 
 		if hit_enemy:
 			AudioManager.play_sfx_3d("knight/knight_hit_enemy.wav", global_position, 0.06, -5.0)
@@ -753,6 +775,7 @@ func _update_attack(shield_held: bool) -> bool:
 			print("Knight missed!")
 
 		is_attacking = false
+		is_shield_bash = false
 		attack_timer = attack_cooldown
 
 		if shield_held and is_shielding:
@@ -919,11 +942,13 @@ func start_fire_gear_mode() -> void:
 	dodge_timer = 0.0
 	dodge_recovery_timer = 0.0
 	is_attacking = false
+	is_shield_bash = false
 	is_jumping = false
 	is_landing = false
 	is_shielding = false
 	shield_starting = false
 	is_blocking_hit = false
+	parry_timer = 0.0
 	is_hit = false
 
 	if animation_player.has_animation(FIRE_GEAR_ANIMATION):
@@ -942,9 +967,11 @@ func stop_fire_gear_mode() -> void:
 	is_jumping = false
 	is_landing = false
 	is_attacking = false
+	is_shield_bash = false
 	is_shielding = false
 	shield_starting = false
 	is_blocking_hit = false
+	parry_timer = 0.0
 	is_hit = false
 	is_dodging = false
 	dodge_timer = 0.0
@@ -964,6 +991,7 @@ func stop_fire_gear_mode() -> void:
 
 func attack() -> void:
 	is_attacking = true
+	is_shield_bash = is_shielding
 	AudioManager.play_sfx_3d("knight/knight_attack_swing.wav", global_position, 0.06, -7.0)
 
 	if is_shielding:
@@ -972,21 +1000,113 @@ func attack() -> void:
 		play_animation(NORMAL_ATTACK_ANIMATION)
 
 
+func _perform_shield_bash() -> bool:
+	var hits: int = _hit_enemies_in_arc(
+		SHIELD_BASH_RANGE, SHIELD_BASH_ARC_DEGREES, SHIELD_BASH_DAMAGE
+	)
+
+	if hits > 0:
+		AudioManager.play_sfx_3d("knight/knight_shield_block.wav", global_position, 0.03, -3.0)
+		_spawn_shield_flash(Color(1.0, 0.72, 0.3), SHIELD_BASH_RANGE)
+		print("Knight shield bashes ", hits, " enemies!")
+
+	return hits > 0
+
+
+func _spawn_shield_flash(color: Color, radius: float) -> void:
+	var scene := get_tree().current_scene
+
+	if scene == null:
+		return
+
+	var flash_mesh := SphereMesh.new()
+	flash_mesh.radius = 1.0
+	flash_mesh.height = 2.0
+	flash_mesh.radial_segments = 16
+	flash_mesh.rings = 8
+
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.albedo_color = Color(color.r, color.g, color.b, 0.7)
+
+	var flash := MeshInstance3D.new()
+	flash.mesh = flash_mesh
+	flash.material_override = material
+
+	scene.add_child(flash)
+	flash.global_position = global_position + Vector3.UP
+	flash.scale = Vector3.ONE * 0.2
+
+	var tween := flash.create_tween().set_parallel(true)
+	tween.tween_property(flash, "scale", Vector3.ONE * radius, 0.3)
+	tween.tween_property(material, "albedo_color:a", 0.0, 0.3)
+	tween.chain().tween_callback(flash.queue_free)
+
+
+func _hit_enemies_in_arc(radius: float, arc_degrees: float, damage: float) -> int:
+	var hits: int = 0
+	var forward: Vector3 = -global_transform.basis.z
+	var minimum_dot: float = cos(deg_to_rad(arc_degrees * 0.5))
+
+	for enemy: Node in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy) or not enemy is Node3D:
+			continue
+
+		var enemy_node: Node3D = enemy as Node3D
+
+		if enemy_node.get("is_dead") == true or not enemy.has_method("take_damage"):
+			continue
+
+		var offset: Vector3 = enemy_node.global_position - global_position
+		var flat_offset: Vector3 = Vector3(offset.x, 0.0, offset.z)
+
+		if flat_offset.length() > radius:
+			continue
+
+		if flat_offset.length() > 0.001 and forward.dot(flat_offset.normalized()) < minimum_dot:
+			continue
+
+		if enemy.has_method("flinch"):
+			enemy.call("flinch")
+
+		var combo: float = StatusEffects.get_damage_multiplier(enemy)
+		enemy.call("take_damage", damage * combo)
+
+		hits += 1
+
+	return hits
+
+
 func take_damage(amount: int) -> void:
 	if is_dead or is_pulling_lever or is_operating_fire_gear or amount <= 0:
 		return
 
 	if is_shielding:
+		var perfect_parry: bool = parry_timer > 0.0
+		parry_timer = 0.0
 		AudioManager.play_sfx_3d("knight/knight_shield_block.wav", global_position, 0.04, -4.0)
 		is_blocking_hit = true
 		is_hit = false
 		is_attacking = false
+		is_shield_bash = false
 		shield_starting = false
+
+		if perfect_parry:
+			var parried: int = _hit_enemies_in_arc(
+				PARRY_RANGE, PARRY_ARC_DEGREES, PARRY_COUNTER_DAMAGE
+			)
+
+			_spawn_shield_flash(Color(0.55, 0.9, 1.0), PARRY_RANGE)
+			print("Knight perfect parries ", parried, " enemies!")
 
 		if animation_player.has_animation(SHIELD_HIT_ANIMATION):
 			animation_player.play(SHIELD_HIT_ANIMATION)
 			current_animation = SHIELD_HIT_ANIMATION
-			print("Knight blocks the incoming hit!")
+
+			if not perfect_parry:
+				print("Knight blocks the incoming hit!")
 		else:
 			push_warning("Knight: Shield hit animation not found: " + SHIELD_HIT_ANIMATION)
 
@@ -1008,9 +1128,11 @@ func take_damage(amount: int) -> void:
 		is_jumping = false
 		is_landing = false
 		is_attacking = false
+		is_shield_bash = false
 		is_shielding = false
 		shield_starting = false
 		is_blocking_hit = false
+		parry_timer = 0.0
 		is_dodging = false
 		is_pulling_lever = false
 		is_operating_fire_gear = false
@@ -1079,9 +1201,11 @@ func revive(spawn_position: Vector3) -> void:
 	is_landing = false
 	is_hit = false
 	is_attacking = false
+	is_shield_bash = false
 	is_shielding = false
 	shield_starting = false
 	is_blocking_hit = false
+	parry_timer = 0.0
 	is_dodging = false
 	is_pulling_lever = false
 	is_operating_fire_gear = false
