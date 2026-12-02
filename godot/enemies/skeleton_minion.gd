@@ -341,6 +341,13 @@ func _physics_process(delta: float) -> void:
 
 	var chase_distance = global_position.distance_to(target_position)
 
+	if chase_distance <= attack_range and attack_timer <= 0.0:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		move_and_slide()
+		attack()
+		return
+
 	if chase_distance > stop_distance:
 		var direction = global_position.direction_to(target_position)
 		direction.y = 0.0
