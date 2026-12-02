@@ -22,9 +22,20 @@ var is_hit: bool = false
 var is_dead: bool = false
 var is_casting_spell: bool = false
 
+const SPELL_MANA_COSTS := {
+	"Fireball": 30.0,
+	"Ice": 20.0,
+	"Heal": 40.0,
+}
+
 # HEALTH
 var max_health: int = 100
 var health: int = 100
+
+# MANA
+@export var max_mana: float = 100.0
+@export var mana_regen: float = 8.0
+var mana: float = 100.0
 
 # POWER UPGRADE
 # 1.0 = normal damage
@@ -43,6 +54,7 @@ func _ready() -> void:
 	add_to_group("player1")
 
 	arduino = ArduinoMage
+	mana = max_mana
 
 	# The animation loops only while the Mage is charging.
 	if animation_player.has_animation(SPELLCAST_ANIMATION):
@@ -141,6 +153,24 @@ func get_spell_damage_multiplier() -> float:
 	return spell_damage_multiplier
 
 
+func get_spell_cost(spell: String) -> float:
+	return float(SPELL_MANA_COSTS.get(spell, 0.0))
+
+
+func can_afford_spell(spell: String) -> bool:
+	return mana >= get_spell_cost(spell)
+
+
+func spend_mana_for_spell(spell: String) -> bool:
+	var cost: float = get_spell_cost(spell)
+
+	if mana < cost:
+		return false
+
+	mana = maxf(0.0, mana - cost)
+	return true
+
+
 # AIMING SYSTEM
 func _cancel_aiming() -> void:
 	var aiming_node: Node = find_child("MageAiming", true, false)
@@ -193,6 +223,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
+	mana = minf(max_mana, mana + mana_regen * delta)
 	_update_hit_state()
 	_update_arduino_camera(delta)
 
@@ -464,6 +495,7 @@ func revive(spawn_position: Vector3) -> void:
 
 	# Restore the Mage to her upgraded maximum health.
 	health = max_health
+	mana = max_mana
 
 	is_dead = false
 	is_hit = false

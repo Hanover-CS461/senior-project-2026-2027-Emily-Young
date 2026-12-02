@@ -8,6 +8,12 @@ const HEALTH_NAMES = ["health", "hp", "current_health", "current_hp"]
 
 const MAX_HEALTH_NAMES = ["max_health", "max_hp", "health_max", "maxHealth", "MAX_HEALTH"]
 
+const MANA_NAMES = ["mana", "mp", "current_mana", "current_mp"]
+
+const MAX_MANA_NAMES = ["max_mana", "max_mp", "mana_max", "manaMax", "MAX_MANA"]
+
+const SPELL_MANA_COSTS = [30.0, 20.0, 40.0]
+
 const SPELL_PROPS = [
 	"hud_spell_index",
 	"current_spell",
@@ -180,6 +186,34 @@ func build_panel(
 	bar.add_theme_stylebox_override("fill", fill_style)
 	content.add_child(bar)
 
+	var mana_bar: ProgressBar = null
+	var mana_label: Label = null
+
+	if is_mage:
+		mana_bar = ProgressBar.new()
+		mana_bar.custom_minimum_size = Vector2(0, 5)
+		mana_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mana_bar.min_value = 0
+		mana_bar.max_value = 100
+		mana_bar.value = 100
+		mana_bar.show_percentage = false
+		mana_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		var mana_bg := StyleBoxFlat.new()
+		mana_bg.bg_color = Color(0.10, 0.12, 0.20, 1)
+		mana_bg.set_corner_radius_all(4)
+
+		var mana_fill := StyleBoxFlat.new()
+		mana_fill.bg_color = Color(0.36, 0.55, 1.0)
+		mana_fill.set_corner_radius_all(4)
+
+		mana_bar.add_theme_stylebox_override("background", mana_bg)
+		mana_bar.add_theme_stylebox_override("fill", mana_fill)
+		content.add_child(mana_bar)
+
+		mana_label = make_label("MANA -- / --", 8, Color(0.55, 0.68, 1.0))
+		content.add_child(mana_label)
+
 	var info := make_label("", 9, MUTED)
 	content.add_child(info)
 
@@ -196,7 +230,7 @@ func build_panel(
 		for i in range(spell_names.size()):
 			var spell_card := PanelContainer.new()
 			spell_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			spell_card.custom_minimum_size = Vector2(0, 43)
+			spell_card.custom_minimum_size = Vector2(0, 54)
 
 			spell_card.add_theme_stylebox_override(
 				"panel", make_style(Color(0.08, 0.10, 0.16, 1), Color(0.25, 0.27, 0.36, 1), 1, 7)
@@ -217,7 +251,13 @@ func build_panel(
 			spell_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			spell_content.add_child(spell_text)
 
-			chips.append({"panel": spell_card, "symbol": symbol, "text": spell_text})
+			var cost_text := make_label("%d MANA" % int(SPELL_MANA_COSTS[i]), 7, MUTED)
+			cost_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			spell_content.add_child(cost_text)
+
+			chips.append(
+				{"panel": spell_card, "symbol": symbol, "text": spell_text, "cost": cost_text}
+			)
 
 	else:
 		# Knight shield indicator
@@ -251,7 +291,10 @@ func build_panel(
 		"chips": chips,
 		"info": info,
 		"shield_icon": shield_icon,
-		"shield_active": false
+		"shield_active": false,
+		"mana_bar": mana_bar,
+		"mana_label": mana_label,
+		"last_mana": -1.0
 	}
 
 
@@ -281,6 +324,7 @@ func update_panel(panel: Dictionary, delta: float) -> void:
 	update_health(panel, player, delta)
 
 	if panel["is_mage"]:
+		update_mana(panel, player, delta)
 		update_spell(panel)
 	else:
 		update_shield(panel)
@@ -335,6 +379,51 @@ func update_health(panel: Dictionary, player: Node, delta: float) -> void:
 	panel["hp_label"].modulate = Color.WHITE.lerp(Color(1.0, 0.55, 0.55), panel["flash"])
 
 
+func update_mana(panel: Dictionary, player: Node, delta: float) -> void:
+	var bar: ProgressBar = panel["mana_bar"]
+
+	if bar == null:
+		return
+
+	var ref = find_prop(panel, "mana", MANA_NAMES)
+
+	if ref == null:
+		bar.visible = false
+		panel["mana_label"].visible = false
+		return
+
+	var mana: float = float(ref["node"].get(ref["prop"]))
+	var max_ref = find_prop(panel, "max_mana", MAX_MANA_NAMES)
+	var max_mana: float = 100.0
+
+	if max_ref != null:
+		max_mana = float(max_ref["node"].get(max_ref["prop"]))
+
+	max_mana = maxf(max_mana, 1.0)
+
+	bar.visible = true
+	panel["mana_label"].visible = true
+	bar.max_value = max_mana
+	bar.value = lerpf(bar.value, mana, minf(1.0, delta * 10.0))
+	panel["mana_label"].text = "MANA %d / %d" % [int(ceil(mana)), int(round(max_mana))]
+
+	if mana <= 0.01:
+		panel["mana_label"].add_theme_color_override("font_color", Color(0.9, 0.4, 0.35))
+	else:
+		panel["mana_label"].add_theme_color_override("font_color", Color(0.55, 0.68, 1.0))
+
+	for i in range(panel["chips"].size()):
+		var chip: Dictionary = panel["chips"][i]
+		var cost: float = SPELL_MANA_COSTS[i]
+
+		if mana < cost:
+			chip["cost"].add_theme_color_override("font_color", Color(0.9, 0.4, 0.35))
+		else:
+			chip["cost"].add_theme_color_override("font_color", MUTED)
+
+	panel["last_mana"] = mana
+
+
 func update_spell(panel: Dictionary) -> void:
 	var ref = find_prop(panel, "spell", SPELL_PROPS)
 
@@ -360,10 +449,23 @@ func update_spell(panel: Dictionary) -> void:
 
 	if index >= 0 and index < spell_names.size():
 		set_spell_selection(panel, index)
-		panel["info"].text = "ARCANE ATTUNEMENT"
+
+		var mana_ref = find_prop(panel, "mana", MANA_NAMES)
+		var cost: float = 0.0
+
+		if index < SPELL_MANA_COSTS.size():
+			cost = SPELL_MANA_COSTS[index]
+
+		if mana_ref != null and float(mana_ref["node"].get(mana_ref["prop"])) < cost:
+			panel["info"].text = "NOT ENOUGH MANA"
+			panel["info"].add_theme_color_override("font_color", Color(1.0, 0.6, 0.35))
+		else:
+			panel["info"].text = "ARCANE ATTUNEMENT"
+			panel["info"].add_theme_color_override("font_color", MUTED)
 	else:
 		set_spell_selection(panel, -1)
 		panel["info"].text = "Spell: " + str(value)
+		panel["info"].add_theme_color_override("font_color", MUTED)
 
 
 func set_spell_selection(panel: Dictionary, selected: int) -> void:

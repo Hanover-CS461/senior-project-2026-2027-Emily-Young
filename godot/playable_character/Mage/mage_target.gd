@@ -220,6 +220,30 @@ func cast_spell() -> void:
 		_finish_spellcasting()
 		return
 
+	var spells_value: Variant = arduino.get("spells")
+	var selected_value: Variant = arduino.get("selected_spell")
+
+	if not spells_value is Array:
+		push_error("Mage aiming: ArduinoMage.spells is not an Array.")
+		_finish_spellcasting()
+		return
+
+	var spells: Array = spells_value
+	var selected_spell: int = int(selected_value)
+
+	if selected_spell < 0 or selected_spell >= spells.size():
+		push_error("Mage aiming: Selected spell index is invalid.")
+		_finish_spellcasting()
+		return
+
+	var spell_name: String = str(spells[selected_spell])
+
+	if mage.has_method("can_afford_spell") and not bool(mage.call("can_afford_spell", spell_name)):
+		print("Mage does not have enough mana for ", spell_name, ".")
+		AudioManager.play_sfx("mage/mage_spell_switch.wav", 0.04, -12.0)
+		_finish_spellcasting()
+		return
+
 	var target_position: Vector3 = circle.global_position + global_transform.basis.z * 0.5
 
 	var projectile: Node = projectile_scene.instantiate()
@@ -236,6 +260,14 @@ func cast_spell() -> void:
 
 	if active_scene == null:
 		push_error("Mage aiming: Current scene is unavailable.")
+		projectile.free()
+		_finish_spellcasting()
+		return
+
+	if (
+		mage.has_method("spend_mana_for_spell")
+		and not bool(mage.call("spend_mana_for_spell", spell_name))
+	):
 		projectile.free()
 		_finish_spellcasting()
 		return
@@ -257,26 +289,6 @@ func cast_spell() -> void:
 	projectile_3d.global_position = spawn_position
 
 	projectile.call("set_target", target_position)
-
-	var spells_value: Variant = arduino.get("spells")
-	var selected_value: Variant = arduino.get("selected_spell")
-
-	if not spells_value is Array:
-		push_error("Mage aiming: ArduinoMage.spells is not an Array.")
-		projectile.queue_free()
-		_finish_spellcasting()
-		return
-
-	var spells: Array = spells_value
-	var selected_spell: int = int(selected_value)
-
-	if selected_spell < 0 or selected_spell >= spells.size():
-		push_error("Mage aiming: Selected spell index is invalid.")
-		projectile.queue_free()
-		_finish_spellcasting()
-		return
-
-	var spell_name: String = str(spells[selected_spell])
 
 	projectile.call("set_spell", spell_name)
 
